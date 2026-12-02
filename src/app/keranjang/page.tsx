@@ -1,17 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageShell from "@/components/PageShell";
 import ProductImage from "@/components/ProductImage";
 import { MinusIcon, PlusIcon, TruckIcon, WhatsAppIcon } from "@/components/Icons";
 import { useStore } from "@/context/StoreContext";
 import { formatRupiah, SITE } from "@/lib/site";
-import { orderLink } from "@/lib/order";
+import { getOrderCode, orderLink } from "@/lib/order";
 
 export default function CartPage() {
   const { ready, lines, totalQty, subtotal, setQty, removeLine, clearCart } = useStore();
   const [form, setForm] = useState({ nama: "", telepon: "", sekolah: "", alamat: "", catatan: "" });
+  const [kode, setKode] = useState<string | null>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setKode(getOrderCode());
+  }, []);
   const free = totalQty >= SITE.freeShippingMinQty;
   const canSend = form.nama.trim() && form.telepon.trim() && form.alamat.trim();
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
@@ -82,8 +88,14 @@ export default function CartPage() {
               <label className="block text-xs font-bold text-ink">Catatan (opsional)
                 <textarea rows={2} value={form.catatan} onChange={set("catatan")} placeholder="Contoh: tambah bordir nama" className="mt-1 w-full border border-neutral-300 bg-white px-3 py-3 text-sm font-normal text-ink" />
               </label>
+              {kode && (
+                <p className="flex items-center justify-between gap-2 border border-neutral-300 bg-white px-3 py-3 text-xs text-muted">
+                  <span>Kode pesanan — simpan untuk konfirmasi pembayaran</span>
+                  <span className="font-bold tracking-wide text-ink">{kode}</span>
+                </p>
+              )}
               {canSend ? (
-                <a href={orderLink(lines, form)} target="_blank" rel="noopener noreferrer" className="hp-btn-primary flex w-full items-center justify-center gap-2 bg-ink py-4 text-sm font-bold uppercase text-white hover:bg-neutral-800"><WhatsAppIcon className="h-5 w-5" /> Kirim pesanan via WhatsApp</a>
+                <a href={kode ? orderLink(lines, form, kode) : undefined} target="_blank" rel="noopener noreferrer" className="hp-btn-primary flex w-full items-center justify-center gap-2 bg-ink py-4 text-sm font-bold uppercase text-white hover:bg-neutral-800"><WhatsAppIcon className="h-5 w-5" /> Kirim pesanan via WhatsApp</a>
               ) : (
                 <button type="button" disabled className="flex w-full cursor-not-allowed items-center justify-center gap-2 bg-neutral-300 py-4 text-sm font-bold uppercase text-neutral-600"><WhatsAppIcon className="h-5 w-5" /> Isi nama, HP dan alamat dulu</button>
               )}

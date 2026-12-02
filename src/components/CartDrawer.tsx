@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { CloseIcon, MinusIcon, PlusIcon, TruckIcon, WhatsAppIcon } from "./Icons";
 import ProductImage from "./ProductImage";
 import { useStore } from "@/context/StoreContext";
 import { formatRupiah, SITE } from "@/lib/site";
-import { orderLink } from "@/lib/order";
+import { getOrderCode, orderLink } from "@/lib/order";
 
 export default function CartDrawer() {
   const { cartOpen, setCartOpen, lines, totalQty, subtotal, setQty, removeLine } = useStore();
+  const [kode, setKode] = useState<string | null>(null);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setKode(getOrderCode());
+  }, []);
 
   useEffect(() => {
     if (!cartOpen) return;
@@ -92,7 +98,7 @@ export default function CartDrawer() {
                 <span className="text-lg font-bold">{formatRupiah(subtotal)}</span>
               </div>
               <p className="text-xs text-muted">Ongkir dan pembayaran dikonfirmasi admin lewat WhatsApp.</p>
-              <a href={orderLink(lines)} tabIndex={cartOpen ? 0 : -1} target="_blank" rel="noopener noreferrer" className="hp-btn-primary flex w-full items-center justify-center gap-2 bg-ink py-3.5 text-xs font-bold uppercase text-white hover:bg-neutral-800">
+              <a href={kode ? orderLink(lines, undefined, kode) : undefined} tabIndex={cartOpen ? 0 : -1} target="_blank" rel="noopener noreferrer" className="hp-btn-primary flex w-full items-center justify-center gap-2 bg-ink py-3.5 text-xs font-bold uppercase text-white hover:bg-neutral-800">
                 <WhatsAppIcon className="h-5 w-5" /> Pesan via WhatsApp
               </a>
               <Link href="/keranjang" tabIndex={cartOpen ? 0 : -1} onClick={close} className="hp-btn-secondary block border border-ink py-3.5 text-center text-xs font-bold uppercase text-ink hover:bg-ink hover:text-white">

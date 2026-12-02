@@ -25,9 +25,9 @@ const PAGES: Record<string, { title: string; intro: string; sections: { h: strin
     title: "Cara Pembayaran",
     intro: "Pembayaran hanya lewat WhatsApp. Tidak ada pembayaran online di situs ini.",
     sections: [
-      { h: "1. Kirim pesanan", p: "Isi tas belanja, lengkapi data pemesan, lalu tekan Kirim pesanan via WhatsApp." },
+      { h: "1. Kirim pesanan", p: "Isi tas belanja, lengkapi data pemesan, lalu tekan Kirim pesanan via WhatsApp. Catat kode pesanan (SBH-...) yang tampil di halaman keranjang — kode ini ikut terkirim di chat." },
       { h: "2. Konfirmasi admin", p: "Admin mengecek stok, menghitung ongkir, dan mengirim total beserta rincian rekening." },
-      { h: "3. Transfer dan kirim bukti", p: "Transfer sesuai total, kirim bukti lewat chat yang sama. Pesanan diproses setelah pembayaran diterima." },
+      { h: "3. Transfer dan kirim bukti", p: "Transfer sesuai total, lalu kirim bukti transfer beserta kode pesanan lewat chat yang sama. Admin membalas dengan kode yang sama sebagai konfirmasi pembayaran diterima; setelah itu pesanan diproses." },
     ],
   },
   "ambil-di-toko": {

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { PRODUCT_BY_SLUG, type Product } from "@/data/catalog";
+import { clearOrderCode } from "@/lib/order";
 
 export interface CartLine { slug: string; color: string; size: string; qty: number }
 export interface ResolvedLine extends CartLine { product: Product }
@@ -93,7 +94,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       addToCart,
       setQty,
       removeLine,
-      clearCart: () => setCart([]),
+      clearCart: () => {
+        setCart([]);
+        clearOrderCode();
+      },
       wishlist,
       toggleWishlist,
       cartOpen,
