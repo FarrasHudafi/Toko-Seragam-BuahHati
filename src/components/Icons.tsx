@@ -26,3 +26,4 @@ export const WhatsAppIcon = (p: P) => (<svg {...base} {...p}><path d="M4 20l1.30
 export const InstagramIcon = (p: P) => (<svg {...base} {...p}><rect x="4" y="4" width="16" height="16" rx="4" /><circle cx="12" cy="12" r="3.500" /><circle cx="17" cy="7" r=".6" /></svg>);
 export const FacebookIcon = (p: P) => (<svg {...base} {...p}><path d="M14 8h2V4h-2.500A3.500 3.500 0 0 0 10 7.500V10H8v4h2v6h4v-6h2l.5-4H14V8z" /></svg>);
 export const CheckIcon = (p: P) => (<svg {...base} {...p}><path d="m5 12 5 5 9-10" /></svg>);
+export const CheckCircleIcon = (p: P) => (<svg {...base} {...p}><circle cx="12" cy="12" r="10" /><path d="m8.5 12.5 3 3 4.5-5.5" /></svg>);

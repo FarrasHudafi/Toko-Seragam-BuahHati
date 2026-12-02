@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BagIcon, ChevronDown, CloseIcon, MenuIcon, SearchIcon } from "./Icons";
+import { BagIcon, ChevronDown, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "./Icons";
 import { CATEGORIES, TYPE_LABEL } from "@/data/catalog";
 import { SITE } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
+import { useAuth } from "@/context/AuthContext";
 
 const uniformCats = CATEGORIES.filter((c) => ["sd", "smp", "sma", "pramuka"].includes(c.id));
 
@@ -40,6 +41,7 @@ const NAV = [
 
 export default function Header() {
   const { totalQty, wishlist, setCartOpen, setSearchOpen } = useStore();
+  const { user, ready: authReady } = useAuth();
   const [mobile, setMobile] = useState(false);
   const [mobileSub, setMobileSub] = useState(false);
   const [annIdx, setAnnIdx] = useState(0);
@@ -126,6 +128,12 @@ export default function Header() {
             </nav>
 
           <div className="flex flex-1 items-center justify-end gap-5 text-ink">
+            <Link href={user ? "/akun" : "/login"} aria-label={user ? `Akun ${user.name}` : "Login / Daftar"} className="hidden md:flex items-center gap-1.5 transition-opacity duration-200 hover:opacity-60">
+              <UserIcon className="h-6 w-6" />
+              {authReady && user && (
+                <span className="max-w-[90px] truncate text-xs font-medium">{user.name.split(" ")[0]}</span>
+              )}
+            </Link>
             <button type="button" aria-label="Cari produk" onClick={() => setSearchOpen(true)} className="transition-opacity duration-200 hover:opacity-60"><SearchIcon className="h-6 w-6" /></button>
             <button type="button" aria-label={`Tas belanja, ${totalQty} barang`} onClick={() => setCartOpen(true)} className="relative transition-opacity duration-200 hover:opacity-60">
               <BagIcon className="h-6 w-6" />
