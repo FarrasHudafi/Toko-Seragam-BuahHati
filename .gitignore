@@ -21,6 +21,9 @@ yarn-debug.log*
 yarn-error.log*
 debug.log
 
+# browser automation (artifak sementara tool playwright)
+.playwright-mcp/
+
 # env files — semua varian (jangan commit secret)
 .env
 .env.*
