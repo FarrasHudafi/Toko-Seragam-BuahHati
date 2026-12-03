@@ -1,41 +1,90 @@
-# Toko-Seragam-BuahHati
-Tugas akhir PPPL membuat webstore online seragam
+# 🏫 Toko Seragam Buah Hati
 
+Tugas akhir PPPL — webstore online untuk seragam sekolah. Toko Seragam Buah Hati menyediakan seragam SD, SMP, SMA, dan Pramuka dengan kualitas premium, bahan katun lembut, dan jahitan yang tahan lama.
 
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## ✨ Preview
 
-## Getting Started
+### Halaman Beranda
 
+![Halaman Beranda](docs/screenshots/home.png)
 
-First, run the development server:
+## 🚀 Fitur
+
+- 🛍️ **Katalog produk** per kategori: SD, SMP, SMA, dan Pramuka
+- 👕 **Detail produk** dengan varian ukuran dan ilustrasi set seragam
+- 📏 **Panduan ukuran** untuk membantu memilih ukuran yang pas
+- 🛒 **Keranjang belanja** & ❤️ **Wishlist**
+- 🔐 **Autentikasi**: login, register, dan halaman akun (dashboard pengguna & admin)
+- 📦 **Lacak pesanan** dengan badge status pesanan
+- 📖 **Informasi artikel**, halaman tentang kami, dan kontak
+
+## 🧰 Tech Stack
+
+| Teknologi | Versi | Keterangan |
+| --- | --- | --- |
+| [Next.js](https://nextjs.org) | 16.4.6 | Framework React (App Router, Turbopack) |
+| [React](https://react.dev) | 19.3.0 | Library UI |
+| [TypeScript](https://www.typescriptlang.org) | 5 | Type safety |
+| [Tailwind CSS](https://tailwindcss.com) | 4 | Styling utility-first |
+| [Framer Motion](https://www.framer.com/motion) | 14 | Animasi & efek scroll |
+
+## 📦 Menjalankan Proyek
+
+Install dependensi:
+
+```bash
+npm install
+# atau
+yarn install
+```
+
+Jalankan server development:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka [http://localhost:3000](http://localhost:3000) di browser. Halaman akan otomatis ter-*refresh* saat file diedit.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Build untuk produksi:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+## 📁 Struktur Proyek
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+├── app/                  # Halaman & route (App Router)
+│   ├── admin/            # Dashboard admin
+│   ├── akun/             # Dashboard pengguna
+│   ├── api/[...path]/    # Proxy API ke backend
+│   ├── kategori/         # Kategori seragam (sd, smp, sma, pramuka)
+│   ├── produk/[slug]     # Detail produk
+│   ├── keranjang/        # Keranjang belanja
+│   ├── wishlist/         # Wishlist
+│   ├── login/            # Halaman login
+│   ├── register/         # Halaman register
+│   ├── panduan-ukuran/   # Panduan ukuran
+│   ├── informasi/[slug]  # Artikel informasi
+│   ├── tentang-kami/     # Tentang kami
+│   └── kontak/           # Kontak
+├── components/           # Komponen UI (Header, dashboard, badge, dll.)
+├── context/              # React context (AuthContext)
+├── data/                 # Data statis
+└── lib/                  # API client & utilitas
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## ☁️ Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Cara termudah untuk mendeploy aplikasi Next.js adalah menggunakan [Vercel](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) dari pembuat Next.js.
 
-## Deploy on Vercel
+Baca [dokumentasi deployment Next.js](https://nextjs.org/docs/app/building-your-application/deploying) untuk detail lebih lanjut.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 📚 Belajar Lebih Lanjut
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Dokumentasi Next.js](https://nextjs.org/docs) — pelajari fitur dan API Next.js
+- [Learn Next.js](https://nextjs.org/learn) — tutorial interaktif Next.js
+- [Repositori GitHub Next.js](https://github.com/vercel/next.js)
