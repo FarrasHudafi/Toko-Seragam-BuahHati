@@ -1,36 +1,41 @@
- /**
- * Thin client for the Django backend at http://localhost:8000.
- * Stores a Bearer token in localStorage and attaches it to every request.
+/**
+ * Thin client for the Django backend.
+ * Uses HttpOnly session cookies plus Django's X-CSRFToken header.
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
-const TOKEN_KEY = "buahhati.token.v1";
+// Empty base = same-origin /api/* URLs, which our catch-all route handler
+// (src/app/api/[...path]/route.ts) forwards to the Django backend. This works
+// from any machine, e.g. when the app is shared over ngrok — unlike a
+// hardcoded http://localhost:8000, which would hit each visitor's own computer.
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
 
-/* ── Token helpers ──────────────────────────────────────────────────── */
+/* ── CSRF helpers ───────────────────────────────────────────────────── */
 
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
+function getCsrfToken(): string | null {
+  if (typeof document === "undefined") return null;
+  for (const part of document.cookie.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const name = part.slice(0, idx).trim();
+    if (name === "csrftoken") {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
   }
+  return null;
 }
 
-export function setToken(token: string): void {
+async function ensureCsrfToken(): Promise<string | null> {
+  const existing = getCsrfToken();
+  if (existing) return existing;
   try {
-    localStorage.setItem(TOKEN_KEY, token);
+    await fetch(`${API_BASE}/api/auth/csrf`, {
+      method: "GET",
+      credentials: "include",
+    });
   } catch {
-    /* storage unavailable */
+    /* ignore; caller handles network failures */
   }
-}
-
-export function clearToken(): void {
-  try {
-    localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* storage unavailable */
-  }
+  return getCsrfToken();
 }
 
 /* ── Types ──────────────────────────────────────────────────────────── */
@@ -93,19 +98,34 @@ export interface CreateOrderPayload {
 
 /* ── Core fetch helper ──────────────────────────────────────────────── */
 
-async function _request<T>(path: string, options?: RequestInit): Promise<T> {
-  const headers: Record<string, string> = { "Content-Type": "application/json", ...(options?.headers as any) };
-  const token = getToken();
-  if (token) headers["Authorization"] = `Bearer ${token}`;
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS", "TRACE"]);
 
-  const res = await fetch(`${API_BASE}${path}`, { ...options, headers });
+async function _request<T>(path: string, options?: RequestInit): Promise<T> {
+  const method = (options?.method ?? "GET").toUpperCase();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(options?.headers as Record<string, string> | undefined),
+  };
+
+  if (!SAFE_METHODS.has(method)) {
+    const csrfToken = await ensureCsrfToken();
+    if (csrfToken) {
+      headers["X-CSRFToken"] = csrfToken;
+    }
+  }
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+    credentials: "include",
+  });
 
   // PDF responses are binary – return the Response directly so the caller can handle it.
   if (res.status === 204 || path.endsWith(".pdf")) return res as unknown as T;
 
-  let body: any = {};
+  let body: { error?: unknown } = {};
   try {
-    body = await res.json();
+    body = (await res.json()) as { error?: unknown };
   } catch {
     /* non-JSON response */
   }
@@ -126,22 +146,18 @@ export class ApiError extends Error {
 
 /* ── Auth ───────────────────────────────────────────────────────────── */
 
-export async function registerUser(name: string, email: string, password: string): Promise<{ user: User; token: string }> {
-  const res = await _request<{ user: User; token: string }>("/api/auth/register", {
+export async function registerUser(name: string, email: string, password: string): Promise<{ user: User }> {
+  return _request<{ user: User }>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify({ name, email, password }),
   });
-  setToken(res.token);
-  return res;
 }
 
-export async function loginUser(email: string, password: string): Promise<{ user: User; token: string }> {
-  const res = await _request<{ user: User; token: string }>("/api/auth/login", {
+export async function loginUser(email: string, password: string): Promise<{ user: User }> {
+  return _request<{ user: User }>("/api/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
-  setToken(res.token);
-  return res;
 }
 
 export async function logout(): Promise<void> {
@@ -150,18 +166,14 @@ export async function logout(): Promise<void> {
   } catch {
     /* ignore */
   }
-  clearToken();
 }
 
-/** Validate the stored token and fetch current user. Returns null if unauthenticated. */
+/** Validate the active session cookie and fetch current user. Returns null if unauthenticated. */
 export async function fetchMe(): Promise<User | null> {
-  const token = getToken();
-  if (!token) return null;
   try {
     const res = await _request<{ user: User }>("/api/auth/me");
     return res.user;
   } catch {
-    clearToken();
     return null;
   }
 }
@@ -204,9 +216,8 @@ export async function updateOrderAdmin(
   return res.order;
 }
 
-/* ── Invoice PDF (uses ?token= so it works as a plain browser link) ── */
+/* ── Invoice PDF (authenticated automatically via HttpOnly session cookie) ── */
 
 export function invoiceUrl(code: string): string {
-  const token = getToken() ?? "";
-  return `${API_BASE}/api/orders/${encodeURIComponent(code)}/invoice.pdf?token=${encodeURIComponent(token)}`;
+  return `${API_BASE}/api/orders/${encodeURIComponent(code)}/invoice.pdf`;
 }

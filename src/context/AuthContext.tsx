@@ -5,7 +5,7 @@ import * as api from "@/lib/api";
 import type { User } from "@/lib/api";
 
 interface AuthValue {
-  ready: boolean; // true once initial token validation completes
+  ready: boolean; // true once initial session validation completes
   user: User | null;
   login: (email: string, password: string) => Promise<User>;
   register: (name: string, email: string, password: string) => Promise<User>;
@@ -18,7 +18,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
 
-  // Validate stored token on mount (client-side only).
+  // Validate session cookie on mount (client-side only).
   useEffect(() => {
     let cancelled = false;
     api.fetchMe().then((u) => {
