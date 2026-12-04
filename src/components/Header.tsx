@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { BagIcon, ChevronDown, CloseIcon, MenuIcon, SearchIcon } from "./Icons";
+import { BagIcon, ChevronDown, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "./Icons";
 import { CATEGORIES, TYPE_LABEL } from "@/data/catalog";
 import { SITE } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
+import { useAuth } from "@/context/AuthContext";
 
 const uniformCats = CATEGORIES.filter((c) => ["sd", "smp", "sma", "pramuka"].includes(c.id));
 
@@ -39,7 +40,8 @@ const NAV = [
 ];
 
 export default function Header() {
-  const { totalQty, wishlist, setCartOpen, setSearchOpen } = useStore();
+  const { totalQty, wishlist, setSearchOpen } = useStore();
+  const { user, ready: authReady } = useAuth();
   const [mobile, setMobile] = useState(false);
   const [mobileSub, setMobileSub] = useState(false);
   const [annIdx, setAnnIdx] = useState(0);
@@ -126,11 +128,20 @@ export default function Header() {
             </nav>
 
           <div className="flex flex-1 items-center justify-end gap-5 text-ink">
+            <Link href={user ? (user.isAdmin ? "/admin" : "/akun") : "/login"} aria-label={user ? (user.isAdmin ? `Admin ${user.name}` : `Akun ${user.name}`) : "Login / Daftar"} className="hidden md:flex items-center gap-1.5 transition-opacity duration-200 hover:opacity-60">
+              <UserIcon className="h-6 w-6" />
+              {authReady && user && (
+                <span className="max-w-[90px] truncate text-xs font-medium">{user.name.split(" ")[0]}</span>
+              )}
+              {authReady && user?.isAdmin && (
+                <span className="bg-brand px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink">Admin</span>
+              )}
+            </Link>
             <button type="button" aria-label="Cari produk" onClick={() => setSearchOpen(true)} className="transition-opacity duration-200 hover:opacity-60"><SearchIcon className="h-6 w-6" /></button>
-            <button type="button" aria-label={`Tas belanja, ${totalQty} barang`} onClick={() => setCartOpen(true)} className="relative transition-opacity duration-200 hover:opacity-60">
+            <Link href="/keranjang" aria-label={`Tas belanja, ${totalQty} barang`} className="relative transition-opacity duration-200 hover:opacity-60">
               <BagIcon className="h-6 w-6" />
               {totalQty > 0 && <span className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center bg-ink px-1 text-[10px] font-bold text-white">{totalQty}</span>}
-            </button>
+            </Link>
           </div>
         </div>
       </header>
@@ -195,7 +206,7 @@ export default function Header() {
             )}
           </nav>
           <div className={`hp-drawer-footer flex items-center gap-6 border-t border-neutral-200 px-5 py-4 text-sm text-ink transition-all duration-400 delay-200 ease-[cubic-bezier(0.165,0.84,0.44,1)] ${mobile ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"}`}>
-            <Link href="/akun" tabIndex={mobile ? 0 : -1} onClick={() => setMobile(false)}>Akun</Link>
+            <Link href={user?.isAdmin ? "/admin" : "/akun"} tabIndex={mobile ? 0 : -1} onClick={() => setMobile(false)}>{user?.isAdmin ? "Admin Panel" : "Akun"}</Link>
             <Link href="/wishlist" tabIndex={mobile ? 0 : -1} onClick={() => setMobile(false)}>Wishlist ({wishlist.length})</Link>
           </div>
         </div>

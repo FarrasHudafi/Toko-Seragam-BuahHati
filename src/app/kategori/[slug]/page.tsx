@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { CATEGORIES } from "@/data/catalog";
 import CollectionClient from "./CollectionClient";
+import AllCategoriesDirectory from "./AllCategoriesDirectory";
 
 const SLUGS: string[] = ["semua", "promo", ...CATEGORIES.map((c) => c.id)];
 
@@ -14,8 +15,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   if (slug === "semua") {
     return {
-      title: "Semua Seragam | Seragam Buah Hati",
-      description: "Koleksi lengkap seragam sekolah: SD, SMP, SMA dan Pramuka. Bahan katun premium, jahitan rapi, ukuran lengkap.",
+      title: "Kategori Seragam Sekolah | Seragam Buah Hati",
+      description: "Silakan pilih jenjang sekolah: seragam SD / MI, SMP / MTs, SMA / SMK, dan Pramuka.",
     };
   }
   if (slug === "promo") {
@@ -35,6 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function KategoriPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   if (!SLUGS.includes(slug)) notFound();
+  if (slug === "semua") return <AllCategoriesDirectory />;
   return (
     <Suspense fallback={<div className="px-8 py-24 text-center text-sm">Memuat kategori...</div>}>
       <CollectionClient slug={slug} />
