@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
+import { AuthProvider } from "@/context/AuthContext";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
@@ -9,6 +10,8 @@ import SearchPanel from "@/components/SearchPanel";
 import SideDiscountTab from "@/components/SideDiscountTab";
 import WishlistFab from "@/components/WishlistFab";
 import ScrollEffects from "@/components/ScrollEffects";
+import { SmoothScroll } from "@/components/motion/SmoothScroll";
+import { ScrollProgress } from "@/components/motion/ScrollProgress";
 
 const display = Playfair_Display({
   variable: "--font-display",
@@ -30,16 +33,21 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       data-scroll-behavior="smooth"
     >
       <body className="flex min-h-full flex-col bg-white text-body">
-        <StoreProvider>
-          <Header />
-          <SearchPanel />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <CartDrawer />
-          <SideDiscountTab />
-          <WishlistFab />
-          <ScrollEffects />
-        </StoreProvider>
+        <SmoothScroll smooth>
+          <ScrollProgress />
+          <AuthProvider>
+            <StoreProvider>
+              <Header />
+              <SearchPanel />
+              <main className="flex-1">{children}</main>
+              <Footer />
+              <CartDrawer />
+              <SideDiscountTab />
+              <WishlistFab />
+              <ScrollEffects />
+            </StoreProvider>
+          </AuthProvider>
+        </SmoothScroll>
       </body>
     </html>
   );

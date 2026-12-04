@@ -231,13 +231,6 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
             </div>
           ) : (
             <ul className={list ? "space-y-8" : "grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-3 xl:grid-cols-4"}>
-              {!list && (
-                <li className="col-span-2 border-[6px] border-brand p-6 text-center lg:col-span-1 lg:row-span-1">
-                  <p className="font-display text-2xl font-black leading-tight">Pesan partai untuk sekolah?</p>
-                  <p className="mt-3 text-sm">Harga khusus, bordir nama dan logo, gratis ongkir minimal 20 pcs.</p>
-                  <a href={waLink("Halo, saya ingin menanyakan pesanan partai untuk sekolah.")} target="_blank" rel="noopener noreferrer" className="mt-5 flex items-center justify-center gap-2 bg-brand py-3 text-xs font-bold uppercase text-ink transition-colors duration-200 hover:bg-brand-soft"><WhatsAppIcon className="h-4 w-4" /> Hubungi admin</a>
-                </li>
-              )}
               {result.slice(0, limit).map((p) => (
                 <li key={p.slug}><ProductCard product={p} caps list={list} /></li>
               ))}
