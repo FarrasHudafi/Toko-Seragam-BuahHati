@@ -405,9 +405,77 @@ h1, h2, h3 {
 .drawer-in { animation: slide-in-right 220ms ease-out; }
 .fade-in { animation: fade-in 160ms ease-out; }
 
+/* ==========================================================================
+   Frein-style additions (parallax tokens, sticky stack, hero title mask)
+   ========================================================================== */
+
+/* Parallax wrapper — JS sets transform, so no CSS animation here */
+.parallax {
+  will-change: transform;
+}
+
+/* Sticky stacking cards */
+.sticky-stack {
+  display: block;
+}
+.sticky-card {
+  position: sticky;
+  top: 96px;
+  border: 1px solid var(--neutral-200, #e5e7eb);
+  background: var(--paper);
+  border-radius: 24px;
+  overflow: hidden;
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 48px;
+}
+
+/* Hero title mask reveal — line-by-line wipe-up */
+.title-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.title-line {
+  display: block;
+  transform: translateY(115%);
+  transition: transform 1s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.title-line.is-in {
+  transform: none;
+}
+
+/* Floating parallax token chips (decorative) */
+.token {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+}
+.token-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.token svg {
+  width: 30px;
+  height: 30px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   [data-cc-animate] { opacity: 1 !important; animation: none !important; }
   .drawer-in, .fade-in, .hp-slide-timer { animation: none !important; }
   * { transition-duration: 0.01ms !important; }
+  .title-line { transform: none !important; transition: none !important; }
+  .sticky-card { position: static !important; }
+  .parallax { transform: none !important; }
 }

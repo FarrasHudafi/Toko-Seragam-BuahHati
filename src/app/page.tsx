@@ -4,6 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import GarmentArt from "@/components/GarmentArt";
+import { HeroTitle } from "@/components/motion/HeroTitle";
+import { MaskText } from "@/components/motion/MaskText";
+import { ScrollFade } from "@/components/motion/ScrollFade";
 import {
   CATEGORIES,
   PRODUCT_BY_SLUG,
@@ -95,53 +98,51 @@ export default function Home() {
   return (
     <>
       <section className="bg-white" aria-label="Pengantar toko">
-        <div className="mx-auto grid max-w-[1440px] items-center gap-10 px-4 py-14 md:grid-cols-[5fr_7fr] md:px-8 xl:px-16">
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            variants={{ visible: { transition: { staggerChildren: 0.1 } } }}
-            className="flex flex-col items-center text-center md:items-start md:text-left"
-          >
-            <motion.h1
-              variants={fadeUp}
-              className="font-display text-4xl font-black leading-[1.02] text-ink md:text-6xl"
-            >
-              Seragam rapi, nyaman dipakai seharian.
-            </motion.h1>
-            <motion.p
-              variants={fadeUp}
-              className="mt-6 max-w-md text-xs text-body md:text-sm"
-            >
-              Kualitas premium dengan bahan katun lembut dan jahitan tahan lama.
-              Cocok untuk kebutuhan sekolah harian dan acara formal.
-            </motion.p>
-            <motion.div
-              variants={fadeUp}
-              className="mt-10 flex flex-wrap justify-center gap-4 md:justify-start"
-            >
-              <Link
-                href="/kategori/semua"
-                className="border border-ink px-8 py-3.5 text-sm font-bold uppercase tracking-wide text-ink transition-colors duration-200 hover:bg-ink hover:text-white rounded-lg"
-              >
-                Lihat Koleksi
-              </Link>
-            </motion.div>
-          </motion.div>
-          <motion.div
-            initial="hidden"
-            animate="visible"
-            variants={variants}
-            className="relative aspect-square max-h-[720px] overflow-hidden rounded-xl"
-          >
-            <Image
-              src="/images/Hero Image.png"
-              alt="Siswa mengenakan seragam sekolah"
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-contain object-right"
+        <div className="relative mx-auto grid max-w-[1440px] items-center gap-10 px-4 py-14 md:grid-cols-[5fr_7fr] md:px-8 xl:px-16">
+          <div className="flex flex-col items-center text-center md:items-start md:text-left">
+            <HeroTitle
+              lines={[
+                "Seragam rapi,",
+                { text: "nyaman dipakai", serif: true },
+                "seharian.",
+              ]}
+              className="text-4xl font-black leading-[1.02] text-ink md:text-6xl"
             />
-          </motion.div>
+            <div className="mt-6">
+              <MaskText
+                as="p"
+                text="Kualitas premium dengan bahan katun lembut dan jahitan tahan lama. Cocok untuk kebutuhan sekolah harian dan acara formal."
+                className="max-w-md text-xs text-body md:text-sm"
+                
+              />
+              <div className="mt-10 flex flex-wrap justify-center gap-4 md:justify-start">
+                <Link
+                  href="/kategori/semua"
+                  className="border border-ink px-8 py-3.5 text-sm font-bold uppercase tracking-wide text-ink transition-colors duration-200 hover:bg-ink hover:text-white rounded-lg"
+                >
+                  Lihat Koleksi
+                </Link>
+              </div>
+            </div>
+          </div>
+          <ScrollFade fadeDistance={0.5} distance={50}>
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              variants={variants}
+              className="relative aspect-square max-h-[720px] overflow-hidden rounded-xl"
+            >
+              <Image
+                src="/images/Hero Image.png"
+                alt="Siswa mengenakan seragam sekolah"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-contain object-right"
+              />
+            </motion.div>
+          </ScrollFade>
+
         </div>
       </section>
 
@@ -156,13 +157,8 @@ export default function Home() {
           variants={variants}
           className="mx-auto max-w-2xl text-center"
         >
-          <h2 className="font-display text-4xl font-black">
-            Belanja Berdasarkan Kategori
-          </h2>
-          <p className="mt-3 text-sm text-body">
-            Pilih kategori yang sesuai dengan kebutuhan sekolah atau organisasi
-            Anda
-          </p>
+          <MaskText as="h2" text="Belanja Berdasarkan Kategori" className="font-display text-4xl font-black" />
+          <MaskText as="p" text="Pilih kategori yang sesuai dengan kebutuhan sekolah atau organisasi Anda" className="mt-3 text-sm text-body" />
         </motion.div>
         <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
           {CATEGORIES.filter((c) => c.id !== "atribut").map((c, i) => (
@@ -223,12 +219,8 @@ export default function Home() {
             variants={variants}
             className="mx-auto max-w-2xl text-center"
           >
-            <h2 className="font-display text-4xl font-black">
-              Produk Unggulan
-            </h2>
-            <p className="mt-3 text-sm text-body">
-              Pilihan terbaik dari kami untuk kebutuhan sekolah harian
-            </p>
+            <MaskText as="h2" text="Produk Unggulan" className="font-display text-4xl font-black" />
+            <MaskText as="p" text="Pilihan terbaik dari kami untuk kebutuhan sekolah harian" className="mt-3 text-sm text-body" />
           </motion.div>
           <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURED.map((f, i) => {
@@ -282,7 +274,7 @@ export default function Home() {
           >
             Kenapa Beli di Sini?
           </motion.h2>
-          <ul className="mt-10 grid gap-6 md:grid-cols-2">
+          <ul className="mt-10 grid gap-6 md:grid-cols-3">
             {[
               {
                 title: "Bahan Awet Jahitan Kuat",
@@ -308,6 +300,15 @@ export default function Home() {
                   </>
                 ),
               },
+              {
+                title: "Pesan Mudah, Dikirim Cepat",
+                body: (
+                  <>
+                    Cukup pilih ukuran & jumlah, lalu pesan via WhatsApp.
+                    Pengiriman 2–5 hari kerja ke seluruh Indonesia.
+                  </>
+                ),
+              },
             ].map((item, i) => (
               <motion.li
                 key={item.title}
@@ -316,12 +317,12 @@ export default function Home() {
                 viewport={viewport}
                 variants={itemVariants}
                 custom={i}
-                className="flex flex-col items-center gap-3 rounded-xl border border-neutral-200 bg-soft p-10 text-center"
+                className="flex flex-col items-center gap-3 rounded-xl border border-neutral-200 bg-soft p-8 text-center"
               >
-                <span className="font-display text-2xl font-black">
+                <span className="font-display text-xl font-black">
                   {item.title}
                 </span>
-                <p className="max-w-sm text-sm">{item.body}</p>
+                <p className="max-w-xs text-sm">{item.body}</p>
               </motion.li>
             ))}
           </ul>
