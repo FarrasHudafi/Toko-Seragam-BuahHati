@@ -1,7 +1,14 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
-import type { CSSProperties } from "react";
+import { useRef } from "react";
+import type { CSSProperties, ElementType } from "react";
+import {
+  motion,
+  useInView,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 
 interface MaskTextProps {
   text: string;
@@ -14,9 +21,14 @@ interface MaskTextProps {
 /**
  * MaskText
  * Whole-block mask reveal — same animation family as HeroTitle:
- * - On scroll into view: text wipes UP (translateY 100% → 0)
- * - On scroll out of view: text wipes DOWN (0 → 100%), reversible
- * - Respects prefers-reduced-motion
+ * - Saat masuk viewport: teks wipe UP (translateY 100% → 0), sekali saja
+ * - Saat di-scroll melewati atas viewport: teks wipe DOWN (0 → 105%), reversible
+ *
+ * Wipe scroll memakai MotionValue framer (di-apply per frame tanpa CSS
+ * transition), jadi mengikuti scroll dengan mulus. Karena berbasis posisi
+ * elemen terhadap viewport (bukan scroll absolut sejak load), elemen yang
+ * berada di bawah fold tidak lagi "terwipe" sebelum sempat terlihat.
+ * Menghormati prefers-reduced-motion.
  */
 export function MaskText({
   text,
@@ -24,100 +36,70 @@ export function MaskText({
   as: Tag = "span",
   style,
 }: MaskTextProps) {
-  const ref = useRef<any>(null);
-  const [inView, setInView] = useState(false);
-  const [scrollOut, setScrollOut] = useState(0); // 0 = visible, 1 = fully wiped
+  // Tipe ref mengikuti ekspektasi JSX untuk tag dinamis (ElementType).
+  // Aman: ref hanya dipakai framer untuk mengukur posisi (Element), bukan
+  // akses properti DOM spesifik.
+  const ref = useRef<HTMLDivElement | null>(null);
+  const reduced = useReducedMotion() === true;
 
-  // IntersectionObserver: trigger reveal when element enters viewport
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
+  // Reveal sekali saat elemen masuk viewport (pengamatan pada elemen luar,
+  // bukan span yang di-transform, agar posisi ukur stabil).
+  const inView = useInView(ref, {
+    once: true,
+    amount: 0.1,
+    margin: "0px 0px -40px 0px",
+  });
 
-    const observer = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.1, rootMargin: "0px 0px -40px 0px" }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  // progress 0: atas elemen tepat di garis atas viewport — 1: bawah elemen ikut
+  // lewat garis atas (elemen habis di-scroll keluar). Sebelum progress 0 (mis.
+  // reload saat elemen masih di bawah fold) nilai ter-clamp di 0 → tidak
+  // terwipe sebelum sempat terlihat; wipe hanya terjadi saat di-scroll keluar.
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start start", "end start"],
+  });
 
-  // Scroll-linked wipe down (reversible)
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  // TANPA spring tambahan: Lenis sudah menghaluskan posisi scroll, jadi wipe
+  // 1:1 terhadap progress terasa halus DAN sinkron. Spring di atas Lenis
+  // justru membuat wipe "trailing" (terasa perlu scroll lebih jauh).
+  // Wipe down selesai setelah ~0.5 viewport scroll melewati posisi awal.
+  const wipeY = useTransform(scrollYProgress, [0, 0.5], ["0%", "105%"]);
 
-    let ticking = false;
-    let initialTop: number | null = null;
+  // Tag dinamis (h1/h2/p/…): cast ke ElementType agar props JSX/ref longgar
+  // tanpa perlu `any`.
+  const Comp: ElementType = Tag;
 
-    const update = () => {
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight;
-
-      if (initialTop === null) initialTop = rect.top;
-
-      const scrolledUp = Math.max(0, initialTop! - rect.top);
-      const progress = Math.min(1, scrolledUp / (vh * 0.45));
-      setScrollOut(progress);
-    };
-
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        ticking = false;
-        update();
-      });
-    };
-
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    const onResize = () => {
-      initialTop = null;
-      update();
-    };
-    window.addEventListener("resize", onResize);
-
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onResize);
-    };
-  }, []);
-
-  const reducedMotion =
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  if (reducedMotion) {
+  if (reduced) {
     return (
-      <Tag ref={ref} className={`mask-text ${className}`} style={style}>
+      <Comp ref={ref} className={`mask-text ${className}`} style={style}>
         {text}
-      </Tag>
+      </Comp>
     );
   }
 
-  // translateY: 100% = hidden below, 0 = visible, positive on wipe down
-  const translateY = !inView ? 100 : scrollOut * 100;
-
   return (
-    <Tag ref={ref} className={`mask-text ${className}`} style={style}>
+    <Comp ref={ref} className={`mask-text ${className}`} style={style}>
       <span
-        style={{ display: "inline-block", overflow: "hidden" }}
-        aria-hidden={false}
+        style={{
+          display: "inline-block",
+          overflow: "hidden",
+          paddingBlock: "0.15em",
+          marginBlock: "-0.15em",
+        }}
       >
-        <span
-          style={{
-            display: "inline-block",
-            transform: `translateY(${translateY}%)`,
-            transition: inView
-              ? "transform 0.7s cubic-bezier(0.2, 0.75, 0.2, 1)"
-              : "transform 0.4s ease",
-          }}
-        >
-          {text}
-        </span>
+        {/* Lapisan scroll: wipe down (motion value, tanpa transisi CSS) */}
+        <motion.span style={{ display: "inline-block", y: wipeY, willChange: "transform" }}>
+          {/* Lapisan reveal: wipe up saat masuk viewport */}
+          <motion.span
+            style={{ display: "inline-block", willChange: "transform" }}
+            initial={{ y: "115%" }}
+            animate={inView ? { y: "0%" } : { y: "115%" }}
+            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {text}
+          </motion.span>
+        </motion.span>
       </span>
-    </Tag>
+    </Comp>
   );
 }

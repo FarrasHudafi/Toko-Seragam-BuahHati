@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 
 export default function Footer() {
   return (
-    <footer className="mt-24 border-t border-neutral-200 bg-soft">
+    <footer className="mt-24 rounded-t-[36px] border-t border-neutral-200 bg-soft">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-2 lg:grid-cols-4">
         <div>
           <h3 className="font-display text-2xl font-black leading-tight text-ink">

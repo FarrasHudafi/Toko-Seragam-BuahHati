@@ -28,3 +28,35 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, from this file's directory run `npx --no-install next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+<!-- BEGIN:project-notes -->
+
+## Catatan Proyek: Toko Seragam Buah Hati
+
+Aplikasi e-commerce seragam sekolah (UI Bahasa Indonesia) dengan backend Django terpisah.
+
+### Struktur
+
+- `toko-seragam/` — frontend Next.js 16 (App Router, Turbopack, Tailwind 4, React Compiler aktif).
+- `backend/` — Django (auth + orders saja; **tidak ada** API produk/pelanggan). Venv: `backend/.venv`.
+- Proxy API same-origin: `toko-seragam/src/app/api/[...path]/route.ts` → `BACKEND_URL` (default `http://127.0.0.1:8000`). Backend harus jalan agar login/API tidak 500.
+
+### Route groups
+
+- `src/app/(shop)/` — seluruh halaman storefront; chrome toko (Header, Footer, CartDrawer, SearchPanel, SideDiscountTab, WishlistFab, ScrollEffects, SmoothScroll, ScrollProgress) hanya berada di `(shop)/layout.tsx`.
+- `src/app/admin/` — dashboard admin dengan shell sendiri (`src/app/admin/layout.tsx` → `components/admin/AdminShell.tsx`). **Tanpa** chrome toko.
+- Root `src/app/layout.tsx` hanya berisi `<html>`, font, metadata, dan providers (AuthProvider, StoreProvider). Jangan menambah UI toko di sini.
+
+
+### Desain
+
+- Token brand di `globals.css`: ink `#000`, brand `#ffcb00`, soft `#f3f4f6`, body `#374151`, muted `#6b7280`, promo `#bd2949`.
+- Font display (Playfair, serif) hanya untuk logo & heading toko; UI admin memakai sans + card `rounded-xl` + shadow-sm.
+- Sidebar admin: gelap (`bg-ink`) dengan aksen kuning; item aktif `bg-brand text-ink`.
+
+### Perintah
+
+- Frontend: `npm run dev` / `npm run build` / `npm run lint` (dari `toko-seragam/`).
+- Backend: `backend/.venv/Scripts/python.exe backend/manage.py runserver 127.0.0.1:8000` (dari root workspace).
+
+<!-- END:project-notes -->
