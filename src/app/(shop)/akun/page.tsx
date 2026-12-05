@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import PageShell from "@/components/PageShell";
-import AdminDashboard from "@/components/AdminDashboard";
 import UserDashboard from "@/components/UserDashboard";
 import { useAuth } from "@/context/AuthContext";
 import { useStore } from "@/context/StoreContext";
@@ -10,6 +11,21 @@ import { useStore } from "@/context/StoreContext";
 export default function AccountPage() {
   const { user, ready } = useAuth();
   const { totalQty, wishlist } = useStore();
+  const router = useRouter();
+  const isAdmin = !!user?.isAdmin;
+
+  // Admins manage orders in the dedicated /admin dashboard.
+  useEffect(() => {
+    if (isAdmin) router.replace("/admin");
+  }, [isAdmin, router]);
+
+  if (isAdmin) {
+    return (
+      <PageShell title="Akun" narrow>
+        <p className="py-8 text-sm text-muted">Mengalihkan ke dashboard admin...</p>
+      </PageShell>
+    );
+  }
 
   if (!user) {
     return (
@@ -79,10 +95,6 @@ export default function AccountPage() {
         </div>
       </PageShell>
     );
-  }
-
-  if (user.isAdmin) {
-    return <AdminDashboard />;
   }
 
   return <UserDashboard />;

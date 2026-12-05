@@ -9,6 +9,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 
 export interface ScrollFrameData {
@@ -43,6 +44,11 @@ export function SmoothScroll({
 }) {
   const listenersRef = useRef<Set<ScrollListener>>(new Set());
   const lenisRef = useRef<Lenis | null>(null);
+  const pathname = usePathname();
+
+  useEffect(() => {
+    lenisRef.current?.resize();
+  }, [pathname]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -54,7 +60,14 @@ export function SmoothScroll({
     let rafId = 0;
 
     if (smooth && !prefersReduced) {
-      const lenis = new Lenis({ lerp: 0.1, duration: 1.2 });
+      // Gunakan lerp (tanpa duration) agar setiap tick wheel/trackpad
+      // terinterpolasi kontinyu via exponential damping tanpa mereset timer.
+      const lenis = new Lenis({
+        lerp: 0.08,
+        smoothWheel: true,
+        wheelMultiplier: 0.9,
+        anchors: true,
+      });
       lenisRef.current = lenis;
 
       const frame = (time: number) => {
@@ -147,7 +160,7 @@ export function useMotion(): MotionContextValue {
   if (ctx) return ctx;
 
   // Fallback tanpa provider
-  let listeners = new Set<ScrollListener>();
+  const listeners = new Set<ScrollListener>();
   return {
     subscribe: (listener: ScrollListener) => {
       listeners.add(listener);
