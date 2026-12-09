@@ -17,9 +17,15 @@ import OrderStatusBadge from "@/components/OrderStatusBadge";
 import {
   BagIcon,
   CheckCircleIcon,
+  CheckIcon,
+  ClockIcon,
   CloseIcon,
   HeartIcon,
+  ListIcon,
+  LogOutIcon,
+  RefreshIcon,
   SearchIcon,
+  WalletIcon,
   WhatsAppIcon,
 } from "@/components/Icons";
 
@@ -52,6 +58,14 @@ function buildCustomerWaHref(order: OrderDTO): string {
   return waLink(msg);
 }
 
+function initialsOf(name?: string | null): string {
+  if (!name) return "?";
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? "";
+  const last = parts.length > 1 ? parts[parts.length - 1]?.[0] ?? "" : "";
+  return (first + last).toUpperCase() || "?";
+}
+
 const PROGRESS_STEPS = [
   { key: "PENDING", label: "Pesanan Dibuat" },
   { key: "CONFIRMED", label: "Stok Dikonfirmasi" },
@@ -61,8 +75,8 @@ const PROGRESS_STEPS = [
 function OrderProgress({ status }: { status: OrderDTO["status"] }) {
   if (status === "REJECTED") {
     return (
-      <div className="border border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-900">
-        <p className="font-bold uppercase tracking-wide">Pesanan Ditolak</p>
+      <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-900">
+        <p className="font-bold">Pesanan ditolak</p>
         <p className="mt-0.5 text-rose-800">
           Silakan hubungi admin lewat WhatsApp untuk info stok atau penggantian ukuran.
         </p>
@@ -73,21 +87,46 @@ function OrderProgress({ status }: { status: OrderDTO["status"] }) {
   const activeIdx = status === "PAID" ? 2 : status === "CONFIRMED" ? 1 : 0;
 
   return (
-    <div className="border border-neutral-200 bg-soft p-4">
-      <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Status Pesanan</p>
-      <div className="mt-3 grid grid-cols-3 gap-2">
+    <div className="rounded-xl bg-soft p-4">
+      <p className="text-xs font-semibold text-muted">Status pesanan</p>
+      <ol className="mt-3 flex items-start">
         {PROGRESS_STEPS.map((step, idx) => {
           const done = idx <= activeIdx;
+          const isCurrent = idx === activeIdx;
+          const isPast = idx < activeIdx;
+          const isLast = idx === PROGRESS_STEPS.length - 1;
           return (
-            <div key={step.key} className="space-y-1.5">
-              <div className={`h-1.5 w-full ${done ? "bg-ink" : "bg-neutral-300"}`} />
-              <p className={`text-[11px] leading-tight ${done ? "font-bold text-ink" : "text-muted"}`}>
-                {idx + 1}. {step.label}
+            <li key={step.key} className="relative flex-1">
+              {!isLast && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-[calc(50%+20px)] right-[calc(-50%+20px)] top-3.5 h-0.5 rounded-full ${
+                    idx < activeIdx ? "bg-ink" : "bg-neutral-300"
+                  }`}
+                />
+              )}
+              <span
+                className={`relative mx-auto grid h-7 w-7 place-items-center rounded-full text-[11px] font-bold ${
+                  isPast
+                    ? "bg-ink text-white"
+                    : isCurrent
+                      ? "bg-brand text-ink ring-4 ring-brand/30"
+                      : "border-2 border-neutral-300 bg-white text-muted"
+                }`}
+              >
+                {isPast ? <CheckIcon className="h-3.5 w-3.5" /> : idx + 1}
+              </span>
+              <p
+                className={`mt-2 text-center text-[11px] leading-tight ${
+                  isCurrent ? "font-bold text-ink" : done ? "font-medium text-body" : "text-muted"
+                }`}
+              >
+                {step.label}
               </p>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </div>
   );
 }
@@ -102,10 +141,10 @@ function UserOrderInspector({
   const totalQty = order.items.reduce((sum, it) => sum + it.qty, 0);
 
   return (
-    <div className="border border-ink bg-white">
+    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
       <div className="flex items-start justify-between gap-4 bg-ink px-5 py-4 text-white">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-brand">Detail Pesanan</p>
+          <p className="text-xs font-semibold text-brand">Detail pesanan</p>
           <h2 className="mt-1 truncate font-mono text-lg font-bold text-white">{order.code}</h2>
           <p className="mt-0.5 text-xs text-neutral-300">{formatDateTime(order.createdAt)}</p>
         </div>
@@ -116,7 +155,7 @@ function UserOrderInspector({
               type="button"
               aria-label="Tutup detail"
               onClick={onCloseMobile}
-              className="border border-neutral-600 p-1 text-white hover:bg-neutral-800 lg:hidden"
+              className="rounded-full border border-neutral-600 p-1.5 text-white transition-colors hover:bg-neutral-800 lg:hidden"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
@@ -128,17 +167,17 @@ function UserOrderInspector({
         <OrderProgress status={order.status} />
 
         {order.noteAdmin && (
-          <div className="border-l-4 border-brand bg-soft px-4 py-3 text-xs">
-            <p className="font-bold uppercase tracking-wide text-ink">Catatan dari Toko</p>
+          <div className="rounded-xl border-l-4 border-brand bg-soft px-4 py-3 text-xs">
+            <p className="font-bold text-ink">Catatan dari toko</p>
             <p className="mt-1 text-body">{order.noteAdmin}</p>
           </div>
         )}
 
         {/* Items */}
         <div>
-          <div className="flex items-center justify-between border-b border-neutral-200 pb-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
-              Rincian Barang ({order.items.length} jenis · {totalQty} pcs)
+          <div className="flex items-center justify-between border-b border-neutral-100 pb-2">
+            <p className="text-xs font-semibold text-muted">
+              Rincian barang ({order.items.length} jenis · {totalQty} pcs)
             </p>
           </div>
           {order.items.length > 0 ? (
@@ -161,7 +200,7 @@ function UserOrderInspector({
             <p className="py-3 text-xs text-muted">Tidak ada item tercatat.</p>
           )}
 
-          <div className="mt-2 space-y-1.5 border-t border-neutral-200 bg-soft px-3.5 py-3 text-xs">
+          <div className="mt-2 space-y-1.5 rounded-xl bg-soft px-3.5 py-3 text-xs">
             <div className="flex justify-between text-muted">
               <span>Subtotal barang</span>
               <span className="tabular-nums text-ink">{formatRupiah(order.subtotal)}</span>
@@ -184,24 +223,24 @@ function UserOrderInspector({
         </div>
 
         {/* Shipping Info */}
-        <div className="border border-neutral-200 bg-soft p-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Data Pengiriman</p>
+        <div className="rounded-xl bg-soft p-4">
+          <p className="text-xs font-semibold text-muted">Data pengiriman</p>
           <dl className="mt-2.5 grid grid-cols-[84px_1fr] gap-x-3 gap-y-1.5 text-xs">
-            <dt className="font-bold text-muted">Nama</dt>
+            <dt className="font-semibold text-muted">Nama</dt>
             <dd className="font-medium text-ink">{order.nama}</dd>
-            <dt className="font-bold text-muted">No. HP</dt>
+            <dt className="font-semibold text-muted">No. HP</dt>
             <dd className="font-mono text-ink">{order.telepon || "—"}</dd>
             {order.sekolah && (
               <>
-                <dt className="font-bold text-muted">Sekolah</dt>
+                <dt className="font-semibold text-muted">Sekolah</dt>
                 <dd className="text-ink">{order.sekolah}</dd>
               </>
             )}
-            <dt className="font-bold text-muted">Alamat</dt>
+            <dt className="font-semibold text-muted">Alamat</dt>
             <dd className="leading-relaxed text-ink">{order.alamat || "—"}</dd>
             {order.catatan && (
               <>
-                <dt className="font-bold text-muted">Catatan</dt>
+                <dt className="font-semibold text-muted">Catatan</dt>
                 <dd className="italic text-ink">{order.catatan}</dd>
               </>
             )}
@@ -209,19 +248,19 @@ function UserOrderInspector({
         </div>
 
         {order.status === "PAID" && order.paidAt && (
-          <div className="flex items-center gap-2 border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-900">
             <CheckCircleIcon className="h-4 w-4 shrink-0" />
             <span>Pembayaran diterima pada {formatDateTime(order.paidAt)}</span>
           </div>
         )}
 
         {/* Actions */}
-        <div className="grid grid-cols-1 gap-2.5 border-t border-neutral-200 pt-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2.5 border-t border-neutral-100 pt-4 sm:grid-cols-2">
           <a
             href={buildCustomerWaHref(order)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 border border-emerald-700 bg-emerald-700 px-4 py-3 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-emerald-800"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700"
           >
             <WhatsAppIcon className="h-4 w-4" /> Chat WhatsApp
           </a>
@@ -229,7 +268,7 @@ function UserOrderInspector({
             href={invoiceUrl(order.code)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center border border-ink bg-white px-4 py-3 text-xs font-bold uppercase tracking-wide text-ink transition-colors hover:bg-soft"
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-ink bg-white px-4 py-3 text-sm font-semibold text-ink transition-colors hover:bg-soft"
           >
             Unduh Faktur PDF
           </a>
@@ -338,6 +377,7 @@ export default function UserDashboard() {
   }, [filteredOrders, selectedId]);
 
   const initialLoading = orders === null && !error;
+  const busy = refreshing || initialLoading;
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-16 md:px-8 xl:px-16">
@@ -348,32 +388,39 @@ export default function UserDashboard() {
         <span className="text-ink">Akun Saya</span>
       </nav>
 
-      {/* Header */}
-      <header className="flex flex-col justify-between gap-4 border-b border-neutral-200 pb-6 pt-2 md:flex-row md:items-end">
-        <div>
-          <span className="inline-block border border-ink bg-soft px-2.5 py-1 text-[11px] font-bold uppercase tracking-widest text-ink">
-            Akun Pelanggan
-          </span>
-          <h1 className="mt-2 font-display text-3xl font-black text-ink md:text-5xl">
-            Halo, {user?.name}
-          </h1>
-          {user && <p className="mt-2 text-sm text-muted">{user.email}</p>}
+      {/* Greeting */}
+      <header className="flex flex-col justify-between gap-6 pb-2 pt-2 md:flex-row md:items-center">
+        <div className="flex items-center gap-4">
+          <div
+            aria-hidden="true"
+            className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-brand font-display text-xl font-black text-ink"
+          >
+            {initialsOf(user?.name)}
+          </div>
+          <div>
+            <p className="text-sm font-medium text-muted">Akun pelanggan</p>
+            <h1 className="font-display text-3xl font-black text-ink md:text-4xl">
+              Halo, {user?.name}
+            </h1>
+            {user && <p className="mt-0.5 text-sm text-muted">{user.email}</p>}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            disabled={refreshing || initialLoading}
+            disabled={busy}
             onClick={handleRefresh}
-            className="border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-ink transition-colors hover:border-ink hover:bg-soft disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-soft disabled:opacity-50"
           >
-            {refreshing || initialLoading ? "Memuat..." : "Segarkan Data"}
+            <RefreshIcon className={`h-4 w-4 ${busy ? "motion-safe:animate-spin" : ""}`} />
+            {busy ? "Memuat..." : "Segarkan"}
           </button>
           <Link
             href="/kategori/semua"
-            className="hp-btn-primary border border-ink bg-ink px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white"
+            className="hp-btn-primary inline-flex items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold text-white"
           >
-            Belanja Seragam
+            <BagIcon className="h-4 w-4" /> Belanja Seragam
           </Link>
           <button
             type="button"
@@ -381,91 +428,100 @@ export default function UserDashboard() {
               await logout();
               router.push("/login");
             }}
-            className="border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-ink transition-colors hover:border-ink hover:bg-soft"
+            className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:text-ink"
           >
-            Keluar
+            <LogOutIcon className="h-4 w-4" /> Keluar
           </button>
         </div>
       </header>
 
       {error && (
-        <div role="alert" className="mt-5 flex items-center justify-between border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+        <div role="alert" className="mt-5 flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} aria-label="Tutup error" className="ml-4 text-rose-700 hover:text-rose-950">
+          <button type="button" onClick={() => setError(null)} aria-label="Tutup error" className="ml-4 rounded-full p-1 text-rose-700 hover:text-rose-950">
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
       )}
 
-      {/* Summary & Quick Links Strip */}
-      <section aria-label="Ringkasan akun" className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      {/* Summary & Quick Links */}
+      <section aria-label="Ringkasan akun" className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === "PENDING" ? "ALL" : "PENDING")}
-          className={`border p-4 text-left transition-colors sm:p-5 ${
-            counts.PENDING > 0 ? "border-t-4 border-t-brand" : ""
-          } ${
-            statusFilter === "PENDING"
-              ? "border-ink bg-soft"
-              : "border-neutral-200 bg-white hover:border-neutral-400"
+          className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+            statusFilter === "PENDING" ? "border-ink bg-soft" : "border-neutral-200"
           }`}
         >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Menunggu</p>
-          <p className="mt-2 font-display text-3xl font-black tabular-nums text-ink">{counts.PENDING}</p>
+          <span
+            className={`grid h-10 w-10 place-items-center rounded-full ${
+              counts.PENDING > 0 ? "bg-brand text-ink" : "bg-soft text-body"
+            }`}
+          >
+            <ClockIcon className="h-5 w-5" />
+          </span>
+          <p className="mt-4 text-sm font-medium text-muted">Menunggu</p>
+          <p className="mt-1 font-display text-3xl font-black tabular-nums text-ink">{counts.PENDING}</p>
           <p className="mt-1 text-xs text-muted">Menunggu konfirmasi toko</p>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === "PAID" ? "ALL" : "PAID")}
-          className={`border p-4 text-left transition-colors sm:p-5 ${
-            statusFilter === "PAID"
-              ? "border-ink bg-soft"
-              : "border-neutral-200 bg-white hover:border-neutral-400"
+          className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+            statusFilter === "PAID" ? "border-ink bg-soft" : "border-neutral-200"
           }`}
         >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Pesanan Lunas</p>
-          <p className="mt-2 font-display text-3xl font-black tabular-nums text-ink">{counts.PAID}</p>
-          <p className="mt-1 text-xs tabular-nums text-muted">
-            Total {formatRupiah(counts.paidTotal)}
-          </p>
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-soft text-body">
+            <WalletIcon className="h-5 w-5" />
+          </span>
+          <p className="mt-4 text-sm font-medium text-muted">Pesanan lunas</p>
+          <p className="mt-1 font-display text-3xl font-black tabular-nums text-ink">{counts.PAID}</p>
+          <p className="mt-1 text-xs tabular-nums text-muted">Total {formatRupiah(counts.paidTotal)}</p>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter("ALL")}
-          className={`border p-4 text-left transition-colors sm:p-5 ${
-            statusFilter === "ALL"
-              ? "border-ink bg-soft"
-              : "border-neutral-200 bg-white hover:border-neutral-400"
+          className={`rounded-2xl border bg-white p-5 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
+            statusFilter === "ALL" ? "border-ink bg-soft" : "border-neutral-200"
           }`}
         >
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Total Pesanan</p>
-          <p className="mt-2 font-display text-3xl font-black tabular-nums text-ink">{counts.ALL}</p>
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-soft text-body">
+            <ListIcon className="h-5 w-5" />
+          </span>
+          <p className="mt-4 text-sm font-medium text-muted">Total pesanan</p>
+          <p className="mt-1 font-display text-3xl font-black tabular-nums text-ink">{counts.ALL}</p>
           <p className="mt-1 text-xs tabular-nums text-muted">{counts.totalPcs} pcs dipesan</p>
         </button>
 
-        <div className="flex flex-col justify-between border border-neutral-200 bg-soft p-4 sm:p-5">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Akses Cepat</p>
-          <div className="mt-3 space-y-2 text-xs font-bold">
-            <Link href="/keranjang" className="flex items-center justify-between text-ink hover:underline">
-              <span className="inline-flex items-center gap-1.5">
-                <BagIcon className="h-4 w-4" /> Tas Belanja
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
+          <p className="text-sm font-semibold text-ink">Akses cepat</p>
+          <div className="mt-3 space-y-1 text-sm font-medium">
+            <Link
+              href="/keranjang"
+              className="-mx-2 flex items-center justify-between rounded-lg px-2 py-1.5 text-body transition-colors hover:bg-soft hover:text-ink"
+            >
+              <span className="inline-flex items-center gap-2">
+                <BagIcon className="h-4 w-4 text-muted" /> Tas belanja
               </span>
-              <span className="tabular-nums">{bagQty} pcs</span>
+              <span className="tabular-nums text-muted">{bagQty} pcs</span>
             </Link>
-            <Link href="/wishlist" className="flex items-center justify-between text-ink hover:underline">
-              <span className="inline-flex items-center gap-1.5">
-                <HeartIcon className="h-4 w-4" /> Wishlist
+            <Link
+              href="/wishlist"
+              className="-mx-2 flex items-center justify-between rounded-lg px-2 py-1.5 text-body transition-colors hover:bg-soft hover:text-ink"
+            >
+              <span className="inline-flex items-center gap-2">
+                <HeartIcon className="h-4 w-4 text-muted" /> Wishlist
               </span>
-              <span className="tabular-nums">{wishlist.length} item</span>
+              <span className="tabular-nums text-muted">{wishlist.length} item</span>
             </Link>
           </div>
         </div>
       </section>
 
-      {/* Filter & Search Bar */}
-      <section aria-label="Filter riwayat pesanan" className="mt-6 border border-neutral-200 bg-white p-4">
+      {/* Filter & Search */}
+      <section aria-label="Filter riwayat pesanan" className="mt-6 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter status pesanan">
             {ORDER_FILTER_TABS.map((tab) => {
@@ -478,15 +534,15 @@ export default function UserDashboard() {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setStatusFilter(tab.key)}
-                  className={`inline-flex items-center gap-2 border px-3 py-2 text-xs font-bold uppercase tracking-wide transition-colors ${
+                  className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
                     active
-                      ? "border-ink bg-ink text-white"
-                      : "border-neutral-200 bg-white text-ink hover:border-neutral-400"
+                      ? "bg-ink text-white"
+                      : "text-body hover:bg-soft hover:text-ink"
                   }`}
                 >
                   <span>{tab.label}</span>
                   <span
-                    className={`px-1.5 py-0.5 text-[10px] tabular-nums ${
+                    className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
                       active ? "bg-white/20 text-white" : "bg-soft text-muted"
                     }`}
                   >
@@ -497,21 +553,21 @@ export default function UserDashboard() {
             })}
           </div>
 
-          <div className="relative min-w-[240px]">
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+          <div className="relative w-full min-w-[240px] lg:w-auto">
+            <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari kode pesanan atau produk..."
-              className="w-full border border-neutral-300 bg-white py-2 pl-9 pr-8 text-xs text-ink placeholder:text-muted"
+              className="w-full rounded-full border border-neutral-300 bg-white py-2.5 pl-10 pr-9 text-sm text-ink transition-colors placeholder:text-muted focus:border-ink"
             />
             {query && (
               <button
                 type="button"
                 aria-label="Hapus pencarian"
                 onClick={() => setQuery("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+                className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted hover:text-ink"
               >
                 <CloseIcon className="h-3.5 w-3.5" />
               </button>
@@ -522,10 +578,15 @@ export default function UserDashboard() {
 
       {/* Main Master-Detail Workspace */}
       <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-[1.15fr_1fr]">
-        <section aria-label="Riwayat pesanan" className="border border-neutral-200 bg-white">
-          <div className="flex items-center justify-between border-b border-neutral-200 bg-soft px-4 py-3 text-xs font-bold uppercase tracking-wider text-muted">
-            <span>Riwayat Pesanan ({filteredOrders.length})</span>
-            <span className="hidden sm:inline">Pilih pesanan untuk lihat detail & invoice</span>
+        <section aria-label="Riwayat pesanan" className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+          <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4">
+            <p className="text-sm font-bold text-ink">
+              Riwayat pesanan{" "}
+              <span className="ml-1 rounded-full bg-soft px-2 py-0.5 text-xs font-semibold tabular-nums text-muted">
+                {filteredOrders.length}
+              </span>
+            </p>
+            <span className="hidden text-xs text-muted sm:inline">Pilih pesanan untuk lihat detail & invoice</span>
           </div>
 
           {initialLoading ? (
@@ -543,9 +604,9 @@ export default function UserDashboard() {
                       setStatusFilter("ALL");
                       setQuery("");
                     }}
-                    className="mt-3 border border-ink bg-white px-4 py-2 text-xs font-bold uppercase text-ink hover:bg-soft"
+                    className="mt-4 rounded-full border border-ink bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-soft"
                   >
-                    Reset Filter
+                    Reset filter
                   </button>
                 </>
               ) : (
@@ -556,7 +617,7 @@ export default function UserDashboard() {
                   </p>
                   <Link
                     href="/kategori/semua"
-                    className="hp-btn-primary mt-5 inline-block bg-ink px-8 py-3 text-xs font-bold uppercase text-white"
+                    className="hp-btn-primary mt-6 inline-block rounded-full px-8 py-3 text-sm font-semibold text-white"
                   >
                     Mulai Belanja
                   </Link>
@@ -564,7 +625,7 @@ export default function UserDashboard() {
               )}
             </div>
           ) : (
-            <ul className="divide-y divide-neutral-200">
+            <ul className="space-y-1.5 p-2">
               {filteredOrders.map((o) => {
                 const isSelected = selectedOrder?.id === o.id;
                 const totalQty = o.items.reduce((sum, it) => sum + it.qty, 0);
@@ -577,10 +638,10 @@ export default function UserDashboard() {
                         setSelectedId(o.id);
                         setMobileOpen(true);
                       }}
-                      className={`w-full border-l-4 px-4 py-4 text-left transition-colors ${
+                      className={`w-full rounded-xl px-4 py-3.5 text-left transition-colors ${
                         isSelected
-                          ? "border-l-ink bg-soft"
-                          : "border-l-transparent bg-white hover:bg-neutral-50"
+                          ? "bg-soft ring-1 ring-inset ring-neutral-200"
+                          : "hover:bg-neutral-50"
                       }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -620,7 +681,7 @@ export default function UserDashboard() {
           {selectedOrder ? (
             <UserOrderInspector order={selectedOrder} />
           ) : (
-            <div className="border border-neutral-200 bg-white p-10 text-center text-sm text-muted">
+            <div className="rounded-2xl border border-neutral-200 bg-white p-10 text-center text-sm text-muted shadow-sm">
               Pilih pesanan di sebelah kiri untuk melihat status, rincian barang, dan invoice PDF.
             </div>
           )}
@@ -641,7 +702,7 @@ export default function UserDashboard() {
             onClick={() => setMobileOpen(false)}
             className="absolute inset-0 bg-black/50"
           />
-          <div className="absolute inset-y-0 right-0 w-full max-w-lg overflow-y-auto bg-white p-4">
+          <div className="absolute inset-y-0 right-0 w-full max-w-lg overflow-y-auto bg-soft p-4">
             <UserOrderInspector order={selectedOrder} onCloseMobile={() => setMobileOpen(false)} />
           </div>
         </div>

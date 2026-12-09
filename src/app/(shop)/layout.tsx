@@ -2,7 +2,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import SearchPanel from "@/components/SearchPanel";
-import SideDiscountTab from "@/components/SideDiscountTab";
 import WishlistFab from "@/components/WishlistFab";
 import ScrollEffects from "@/components/ScrollEffects";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
@@ -21,7 +20,6 @@ export default function ShopLayout({ children }: Readonly<{ children: React.Reac
       <main className="flex-1">{children}</main>
       <Footer />
       <CartDrawer />
-      <SideDiscountTab />
       <WishlistFab />
       <ScrollEffects />
     </SmoothScroll>
