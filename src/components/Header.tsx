@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -56,13 +57,16 @@ export default function Header() {
               className="flex items-center gap-2.5"
               aria-label={`${SITE.name}, beranda`}
             >
-              <span className="grid h-9 w-9 place-items-center bg-ink font-display text-sm font-black text-brand">
-                SB
-              </span>
-              <span className="font-display text-lg font-extrabold leading-none text-ink">
-                Seragam
-                <br className="hidden xl:block" /> Buah Hati
-              </span>
+              {/* Logo lebar (1800x503) menggantikan kotak "SB" + teks merek */}
+              <Image
+                src="/images/logo-buah.png"
+                alt=""
+                width={1800}
+                height={503}
+                loading="eager"
+                fetchPriority="high"
+                className="h-9 w-auto md:h-10"
+              />
             </Link>
           </div>
 
