@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "lenis/dist/lenis.css";
 
+@custom-variant dark (&:is(.admin-dark, .admin-dark *));
+
 :root {
   --ink: #000000;
   --paper: #ffffff;
@@ -10,6 +12,14 @@
   --brand: #ffcb00;
   --brand-soft: #fdda6f;
   --promo: #bd2949;
+  /* Palet khusus area admin — tidak memengaruhi storefront */
+  --admin-sidebar: #ffffff;
+  --admin-bg: #f1f5f9;
+  --admin-surface: #ffffff;
+  --admin-line: #e2e8f0;
+  --admin-accent: #4f46e5;
+  --admin-accent-hover: #4338ca;
+  --admin-accent-soft: #eef2ff;
   --aos-animate-duration: 1s;
 }
 
@@ -21,6 +31,13 @@
   --color-brand: var(--brand);
   --color-brand-soft: var(--brand-soft);
   --color-promo: var(--promo);
+  --color-admin-sidebar: var(--admin-sidebar);
+  --color-admin-bg: var(--admin-bg);
+  --color-admin-surface: var(--admin-surface);
+  --color-admin-line: var(--admin-line);
+  --color-admin-accent: var(--admin-accent);
+  --color-admin-accent-hover: var(--admin-accent-hover);
+  --color-admin-accent-soft: var(--admin-accent-soft);
   --font-display: var(--font-display), "Times New Roman", serif;
   --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
@@ -40,10 +57,34 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3 {
-  font-family: var(--font-display), "Times New Roman", serif;
-  color: var(--ink);
-  letter-spacing: -0.02em;
+@layer base {
+  h1, h2, h3 {
+    font-family: var(--font-display), "Times New Roman", serif;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+
+  .admin-shell h1,
+  .admin-shell h2,
+  .admin-shell h3 {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    letter-spacing: -0.015em;
+  }
+
+  .admin-dark {
+    --admin-sidebar: #0f172a;
+    --admin-bg: #0b1120;
+    --admin-surface: #111827;
+    --admin-line: #1e293b;
+    --admin-accent: #6366f1;
+    --admin-accent-hover: #4f46e5;
+    --admin-accent-soft: rgba(99, 102, 241, 0.14);
+    color-scheme: dark;
+  }
+
+  .admin-shell.admin-dark :focus-visible {
+    outline-color: #818cf8;
+  }
 }
 
 .font-display {

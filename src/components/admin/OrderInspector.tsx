@@ -5,7 +5,7 @@ import { invoiceUrl, type OrderDTO, type OrderStatus } from "@/lib/api";
 import { formatRupiah } from "@/lib/site";
 import { formatDateTime } from "@/lib/orderUi";
 import OrderStatusBadge from "@/components/OrderStatusBadge";
-import { CheckCircleIcon, CloseIcon, WhatsAppIcon } from "@/components/Icons";
+import { CheckCircleIcon, CloseIcon, ExternalIcon, WhatsAppIcon } from "@/components/Icons";
 import type { SaveOrderPatch } from "@/lib/adminStats";
 
 function customerWaUrl(order: OrderDTO): string | null {
@@ -82,13 +82,19 @@ export default function OrderInspector({
   const isTerminal = order.status === "PAID" || order.status === "REJECTED";
 
   return (
-    <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-admin-line bg-white shadow-2xs transition-colors dark:border-slate-800 dark:bg-slate-900">
       {/* Inspector header */}
-      <div className="flex items-start justify-between gap-4 bg-ink px-5 py-4 text-white">
+      <div className="flex items-start justify-between gap-4 border-b border-admin-line bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 px-5 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/60">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-widest text-brand">Detail Pesanan</p>
-          <h2 className="mt-1 truncate font-mono text-lg font-bold text-white">{order.code}</h2>
-          <p className="mt-0.5 text-xs text-neutral-300">{formatDateTime(order.createdAt)}</p>
+          <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+            Detail Pesanan
+          </p>
+          <h2 className="mt-1 truncate font-mono text-lg font-extrabold text-slate-900 dark:text-white">
+            {order.code}
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            {formatDateTime(order.createdAt)}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <OrderStatusBadge status={order.status} label={order.statusLabel} />
@@ -97,7 +103,7 @@ export default function OrderInspector({
               type="button"
               aria-label="Tutup detail"
               onClick={onCloseMobile}
-              className="rounded-full border border-neutral-600 p-1 text-white hover:bg-neutral-800 lg:hidden"
+              className="rounded-full border border-slate-200 bg-white p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white lg:hidden"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
@@ -107,37 +113,41 @@ export default function OrderInspector({
 
       <div className="space-y-5 p-5">
         {/* Customer Info */}
-        <div className="rounded-lg border border-neutral-200 bg-soft p-4">
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/50">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted">Data Pemesan</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Data Pemesan
+            </p>
             {waHref && (
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-[11px] font-bold uppercase text-white transition-colors hover:bg-emerald-700"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-2xs transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
               >
                 <WhatsAppIcon className="h-3.5 w-3.5" /> Hubungi WA
               </a>
             )}
           </div>
           <dl className="mt-3 grid grid-cols-[84px_1fr] gap-x-3 gap-y-1.5 text-xs">
-            <dt className="font-bold text-muted">Nama</dt>
-            <dd className="font-medium text-ink">{order.nama}</dd>
-            <dt className="font-bold text-muted">No. HP</dt>
-            <dd className="font-mono text-ink">{order.telepon || "—"}</dd>
+            <dt className="font-semibold text-slate-500 dark:text-slate-400">Nama</dt>
+            <dd className="font-semibold text-slate-900 dark:text-slate-100">{order.nama}</dd>
+            <dt className="font-semibold text-slate-500 dark:text-slate-400">No. HP</dt>
+            <dd className="font-mono text-slate-800 dark:text-slate-200">{order.telepon || "—"}</dd>
             {order.sekolah && (
               <>
-                <dt className="font-bold text-muted">Sekolah</dt>
-                <dd className="text-ink">{order.sekolah}</dd>
+                <dt className="font-semibold text-slate-500 dark:text-slate-400">Sekolah</dt>
+                <dd className="text-slate-800 dark:text-slate-200">{order.sekolah}</dd>
               </>
             )}
-            <dt className="font-bold text-muted">Alamat</dt>
-            <dd className="leading-relaxed text-ink">{order.alamat || "—"}</dd>
+            <dt className="font-semibold text-slate-500 dark:text-slate-400">Alamat</dt>
+            <dd className="leading-relaxed text-slate-800 dark:text-slate-200">
+              {order.alamat || "—"}
+            </dd>
             {order.catatan && (
               <>
-                <dt className="font-bold text-muted">Catatan</dt>
-                <dd className="italic text-ink">{order.catatan}</dd>
+                <dt className="font-semibold text-slate-500 dark:text-slate-400">Catatan</dt>
+                <dd className="italic text-slate-700 dark:text-slate-300">{order.catatan}</dd>
               </>
             )}
           </dl>
@@ -145,49 +155,54 @@ export default function OrderInspector({
 
         {/* Items */}
         <div>
-          <div className="flex items-center justify-between border-b border-neutral-200 pb-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted">
+          <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-slate-800">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Rincian Barang ({order.items.length} jenis · {totalQty} pcs)
             </p>
           </div>
-          <ul className="divide-y divide-neutral-100 text-sm">
+          <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
             {order.items.map((it) => (
               <li key={it.id} className="flex items-start justify-between gap-3 py-2.5">
                 <div className="min-w-0">
-                  <p className="font-medium text-ink">{it.name}</p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    {it.color || "Standar"} · Ukuran {it.size || "—"} · {it.qty} × {formatRupiah(it.unitPrice)}
+                  <p className="font-semibold text-slate-900 dark:text-slate-100">{it.name}</p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {it.color || "Standar"} · Ukuran {it.size || "—"} · {it.qty} ×{" "}
+                    {formatRupiah(it.unitPrice)}
                   </p>
                 </div>
-                <p className="shrink-0 font-bold tabular-nums text-ink">
+                <p className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-100">
                   {formatRupiah(it.unitPrice * it.qty)}
                 </p>
               </li>
             ))}
           </ul>
 
-          <div className="mt-2 space-y-1.5 rounded-lg border border-neutral-200 bg-soft px-3.5 py-3 text-xs">
-            <div className="flex justify-between text-muted">
+          <div className="mt-2 space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-800/50">
+            <div className="flex justify-between text-slate-500 dark:text-slate-400">
               <span>Subtotal barang</span>
-              <span className="tabular-nums text-ink">{formatRupiah(order.subtotal)}</span>
+              <span className="font-medium tabular-nums text-slate-800 dark:text-slate-200">
+                {formatRupiah(order.subtotal)}
+              </span>
             </div>
-            <div className="flex justify-between text-muted">
+            <div className="flex justify-between text-slate-500 dark:text-slate-400">
               <span>Ongkos kirim</span>
-              <span className="tabular-nums text-ink">
+              <span className="font-medium tabular-nums text-slate-800 dark:text-slate-200">
                 {parsedPreviewOngkir > 0 ? formatRupiah(parsedPreviewOngkir) : "Rp 0"}
               </span>
             </div>
-            <div className="flex justify-between border-t border-neutral-200 pt-1.5 text-sm font-bold text-ink">
+            <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900 dark:border-slate-700 dark:text-white">
               <span>Total akhir</span>
-              <span className="tabular-nums">{formatRupiah(previewTotal)}</span>
+              <span className="tabular-nums text-indigo-700 dark:text-indigo-400">
+                {formatRupiah(previewTotal)}
+              </span>
             </div>
           </div>
         </div>
 
         {/* Admin Controls */}
-        <div className="space-y-4 border-t border-neutral-200 pt-4">
+        <div className="space-y-4 border-t border-slate-200 pt-4 dark:border-slate-800">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-bold text-ink">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
               Ongkir (Rp)
               <div className="mt-1 flex">
                 <input
@@ -198,13 +213,13 @@ export default function OrderInspector({
                   value={ongkirInput}
                   disabled={saving || isTerminal}
                   onChange={(e) => setOngkirInput(e.target.value)}
-                  className="w-full rounded-l-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-normal tabular-nums text-ink disabled:bg-soft disabled:text-muted"
+                  className="w-full rounded-l-xl border border-slate-200 bg-white px-3 py-2 text-sm font-normal tabular-nums text-slate-900 transition-colors focus:border-indigo-400 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:focus:border-indigo-500 dark:disabled:bg-slate-800/40 dark:disabled:text-slate-500"
                 />
                 {!isTerminal && (
                   <button
                     type="button"
                     onClick={() => setOngkirInput("0")}
-                    className="rounded-r-lg border border-l-0 border-neutral-300 bg-soft px-2.5 text-[11px] font-bold uppercase text-ink hover:bg-neutral-200"
+                    className="rounded-r-xl border border-l-0 border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold uppercase text-slate-700 transition-colors hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
                     title="Set gratis ongkir"
                   >
                     Gratis
@@ -215,12 +230,12 @@ export default function OrderInspector({
 
             <div className="flex flex-col justify-end text-xs">
               {order.status === "PAID" && order.paidAt ? (
-                <div className="flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900">
-                  <CheckCircleIcon className="h-4 w-4 shrink-0" />
+                <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  <CheckCircleIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   <span>Lunas: {formatDateTime(order.paidAt)}</span>
                 </div>
               ) : (
-                <p className="rounded-lg border border-neutral-200 bg-soft px-3 py-2 text-muted">
+                <p className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
                   {order.status === "PENDING"
                     ? "Cek stok lalu konfirmasi atau langsung tandai lunas."
                     : order.status === "CONFIRMED"
@@ -231,7 +246,7 @@ export default function OrderInspector({
             </div>
           </div>
 
-          <label className="block text-xs font-bold text-ink">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
             Catatan Admin
             <textarea
               rows={2}
@@ -239,7 +254,7 @@ export default function OrderInspector({
               disabled={saving}
               onChange={(e) => setNoteInput(e.target.value)}
               placeholder="Contoh: Stok siap, resi JNE..., atau alasan penolakan"
-              className="mt-1 w-full resize-none rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-normal text-ink"
+              className="mt-1 w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-900 placeholder:text-slate-400 transition-colors focus:border-indigo-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"
             />
           </label>
 
@@ -256,7 +271,7 @@ export default function OrderInspector({
                       `Pesanan ${order.code} dikonfirmasi.`,
                     )
                   }
-                  className="rounded-lg bg-ink px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-neutral-800 disabled:opacity-40"
+                  className="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white shadow-xs shadow-indigo-600/20 transition-colors hover:bg-indigo-700 disabled:opacity-40 dark:bg-indigo-500 dark:hover:bg-indigo-600"
                 >
                   {saving ? "Menyimpan..." : "Konfirmasi Stok"}
                 </button>
@@ -269,7 +284,7 @@ export default function OrderInspector({
                       `Pesanan ${order.code} ditandai lunas.`,
                     )
                   }
-                  className="rounded-lg border border-emerald-700 bg-emerald-700 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-emerald-800 disabled:opacity-40"
+                  className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white shadow-xs shadow-emerald-600/20 transition-colors hover:bg-emerald-700 disabled:opacity-40 dark:bg-emerald-500 dark:hover:bg-emerald-600"
                 >
                   Tandai Lunas
                 </button>
@@ -279,19 +294,21 @@ export default function OrderInspector({
                   type="button"
                   disabled={saving}
                   onClick={() => setConfirmReject(true)}
-                  className="w-full rounded-lg border border-rose-300 bg-white px-4 py-2 text-xs font-bold uppercase tracking-wide text-promo transition-colors hover:bg-rose-50 disabled:opacity-40"
+                  className="w-full rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-40 dark:border-rose-500/35 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-500/15"
                 >
                   Tolak Pesanan
                 </button>
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-300 bg-rose-50 p-3">
-                  <span className="text-xs font-medium text-rose-900">Yakin tolak pesanan {order.code}?</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-500/35 dark:bg-rose-500/15">
+                  <span className="text-xs font-medium text-rose-900 dark:text-rose-200">
+                    Yakin tolak pesanan {order.code}?
+                  </span>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       disabled={saving}
                       onClick={() => setConfirmReject(false)}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-bold uppercase text-ink hover:bg-neutral-100"
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold uppercase text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       Batal
                     </button>
@@ -307,7 +324,7 @@ export default function OrderInspector({
                           `Pesanan ${order.code} ditolak.`,
                         )
                       }
-                      className="rounded-lg bg-promo px-3 py-1.5 text-xs font-bold uppercase text-white hover:opacity-90 disabled:opacity-40"
+                      className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold uppercase text-white hover:bg-rose-700 disabled:opacity-40"
                     >
                       Ya, Tolak
                     </button>
@@ -329,7 +346,7 @@ export default function OrderInspector({
                       `Pesanan ${order.code} ditandai lunas.`,
                     )
                   }
-                  className="rounded-lg border border-emerald-700 bg-emerald-700 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white transition-colors hover:bg-emerald-800 disabled:opacity-40"
+                  className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white shadow-xs shadow-emerald-600/20 transition-colors hover:bg-emerald-700 disabled:opacity-40 dark:bg-emerald-500 dark:hover:bg-emerald-600"
                 >
                   {saving ? "Menyimpan..." : "Tandai Lunas"}
                 </button>
@@ -342,7 +359,7 @@ export default function OrderInspector({
                       `Ongkir & catatan ${order.code} disimpan.`,
                     )
                   }
-                  className="rounded-lg border border-ink bg-white px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-ink transition-colors hover:bg-soft disabled:opacity-40"
+                  className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-40 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
                 >
                   Simpan Ongkir / Catatan
                 </button>
@@ -352,19 +369,21 @@ export default function OrderInspector({
                   type="button"
                   disabled={saving}
                   onClick={() => setConfirmReject(true)}
-                  className="w-full rounded-lg border border-rose-300 bg-white px-4 py-2 text-xs font-bold uppercase tracking-wide text-promo transition-colors hover:bg-rose-50 disabled:opacity-40"
+                  className="w-full rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-40 dark:border-rose-500/35 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-500/15"
                 >
                   Tolak Pesanan
                 </button>
               ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-300 bg-rose-50 p-3">
-                  <span className="text-xs font-medium text-rose-900">Yakin tolak pesanan {order.code}?</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-500/35 dark:bg-rose-500/15">
+                  <span className="text-xs font-medium text-rose-900 dark:text-rose-200">
+                    Yakin tolak pesanan {order.code}?
+                  </span>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       disabled={saving}
                       onClick={() => setConfirmReject(false)}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-bold uppercase text-ink hover:bg-neutral-100"
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold uppercase text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
                       Batal
                     </button>
@@ -380,7 +399,7 @@ export default function OrderInspector({
                           `Pesanan ${order.code} ditolak.`,
                         )
                       }
-                      className="rounded-lg bg-promo px-3 py-1.5 text-xs font-bold uppercase text-white hover:opacity-90 disabled:opacity-40"
+                      className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold uppercase text-white hover:bg-rose-700 disabled:opacity-40"
                     >
                       Ya, Tolak
                     </button>
@@ -395,7 +414,7 @@ export default function OrderInspector({
               type="button"
               disabled={saving}
               onClick={() => submitUpdate({}, `Catatan admin untuk ${order.code} disimpan.`)}
-              className="w-full rounded-lg border border-ink bg-white px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-ink transition-colors hover:bg-soft disabled:opacity-40"
+              className="w-full rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-40 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
             >
               {saving ? "Menyimpan..." : "Simpan Catatan Admin"}
             </button>
@@ -403,16 +422,18 @@ export default function OrderInspector({
         </div>
 
         {/* Utility Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
           <a
             href={invoiceUrl(order.code)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-bold uppercase text-ink transition-colors hover:border-ink hover:bg-soft"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
           >
-            Unduh Faktur PDF
+            <ExternalIcon className="h-3.5 w-3.5" /> Unduh Faktur PDF
           </a>
-          <span className="text-[11px] text-muted">ID #{order.id}</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+            ID #{order.id}
+          </span>
         </div>
       </div>
     </div>

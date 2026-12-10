@@ -11,23 +11,27 @@ export interface StatusMeta {
 export const STATUS_META: Record<OrderStatus, StatusMeta> = {
   PENDING: {
     label: "Menunggu",
-    badgeClass: "border-amber-300 bg-amber-50 text-amber-900",
-    dotClass: "bg-amber-500",
+    badgeClass:
+      "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300",
+    dotClass: "bg-amber-500 dark:bg-amber-400",
   },
   CONFIRMED: {
     label: "Dikonfirmasi",
-    badgeClass: "border-blue-300 bg-blue-50 text-blue-900",
-    dotClass: "bg-blue-600",
+    badgeClass:
+      "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-300",
+    dotClass: "bg-indigo-600 dark:bg-indigo-400",
   },
   PAID: {
     label: "Lunas",
-    badgeClass: "border-emerald-300 bg-emerald-50 text-emerald-900",
-    dotClass: "bg-emerald-600",
+    badgeClass:
+      "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300",
+    dotClass: "bg-emerald-600 dark:bg-emerald-400",
   },
   REJECTED: {
     label: "Ditolak",
-    badgeClass: "border-rose-300 bg-rose-50 text-rose-900",
-    dotClass: "bg-rose-600",
+    badgeClass:
+      "border-rose-300 bg-rose-50 text-rose-900 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300",
+    dotClass: "bg-rose-600 dark:bg-rose-400",
   },
 };
 

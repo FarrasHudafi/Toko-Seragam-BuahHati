@@ -124,9 +124,9 @@ export function computeOrderCounts(orders: OrderDTO[] | null): OrderCounts {
 /* Chart colors (hex, for Recharts) — mirrors STATUS_META semantics. */
 export const STATUS_CHART_COLORS: Record<OrderStatus, string> = {
   PENDING: "#f59e0b",
-  CONFIRMED: "#2563eb",
-  PAID: "#059669",
-  REJECTED: "#e11d48",
+  CONFIRMED: "#4f46e5",
+  PAID: "#10b981",
+  REJECTED: "#f43f5e",
 };
 
 const STATUS_ORDER: OrderStatus[] = ["PENDING", "CONFIRMED", "PAID", "REJECTED"];
