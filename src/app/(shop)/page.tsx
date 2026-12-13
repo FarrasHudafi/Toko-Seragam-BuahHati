@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import GarmentArt from "@/components/GarmentArt";
 import { HeroMedia } from "@/components/motion/HeroMedia";
 import { HeroTitle } from "@/components/motion/HeroTitle";
+import { HoverTiltMedia } from "@/components/motion/HoverTiltMedia";
 import { MaskText } from "@/components/motion/MaskText";
 import { ParallaxToken } from "@/components/motion/ParallaxToken";
 import { ScrollCard } from "@/components/motion/ScrollCard";
@@ -126,14 +127,18 @@ export default function Home() {
               </div>
             </motion.div>
           </div>
-          <div className="relative">
+          <div className="group/hero relative mx-auto w-full max-w-[560px] md:ml-auto md:mr-0">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-4 -z-0 rounded-3xl bg-brand/25 opacity-0 blur-3xl transition-all duration-700 ease-out group-hover/hero:scale-105 group-hover/hero:opacity-100"
+            />
             <ParallaxToken
               depth={-0.75}
               initialRotate={-10}
               enterDelay={0.45}
-              className="pointer-events-none absolute -top-3 left-2 z-10 hidden md:block"
+              className="pointer-events-none absolute -top-3 -left-3 z-20 hidden md:block"
             >
-              <div className="token bg-brand text-ink">
+              <div className="token bg-brand text-ink transition-transform duration-500 ease-out group-hover/hero:scale-110 group-hover/hero:-rotate-6">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <path d="M12 3l2.4 5.8L20 11l-5.6 2.2L12 19l-2.4-5.8L4 11l5.6-2.2L12 3z" strokeLinejoin="round" />
                 </svg>
@@ -143,24 +148,31 @@ export default function Home() {
               depth={0.65}
               initialRotate={12}
               enterDelay={0.55}
-              className="pointer-events-none absolute right-2 bottom-4 z-10 hidden md:block"
+              className="pointer-events-none absolute -right-3 bottom-4 z-20 hidden md:block"
             >
-              <div className="token border border-neutral-200 bg-white text-ink">
+              <div className="token border border-neutral-200 bg-white text-ink transition-transform duration-500 ease-out group-hover/hero:scale-110 group-hover/hero:rotate-6">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <path d="M12 3l6 4v5c0 4.2-2.6 7.5-6 9-3.4-1.5-6-4.8-6-9V7l6-4z" strokeLinejoin="round" />
                   <path d="M9.5 12l1.8 1.8L15 10" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </div>
             </ParallaxToken>
-            <HeroMedia className="relative aspect-square max-h-[720px] overflow-hidden rounded-2xl">
-              <Image
-                src="/images/Hero Image.png"
-                alt="Siswa mengenakan seragam sekolah"
-                fill
-                priority
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-contain object-right"
-              />
+            <HeroMedia className="relative z-10">
+              <HoverTiltMedia
+                maxTilt={4.5}
+                hoverScale={1.035}
+                parallaxOffset={10}
+                className="aspect-[4/5] w-full rounded-2xl"
+              >
+                <Image
+                  src="/images/Hero Image.png"
+                  alt="Siswa mengenakan seragam sekolah"
+                  fill
+                  priority
+                  sizes="(max-width: 768px) 100vw, 560px"
+                  className="object-cover"
+                />
+              </HoverTiltMedia>
             </HeroMedia>
           </div>
         </div>
@@ -188,27 +200,36 @@ export default function Home() {
               <ScrollCard key={c.id} index={i}>
                 <Link
                   href={`/kategori/${c.id}`}
-                  className="group block overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-shadow duration-300 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)]"
+                  className="group block overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-neutral-300 hover:shadow-[0_18px_38px_-12px_rgba(0,0,0,0.12)]"
                 >
-                  <span className="block aspect-[4/3] overflow-hidden bg-soft">
-                    <span className="hp-tile-media relative block h-full w-full transition-transform duration-700 ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-[1.045]">
-                      {CATEGORY_IMAGES[c.id] ? (
-                        <Image
-                          src={CATEGORY_IMAGES[c.id]!}
-                          alt={c.name}
-                          fill
-                          sizes="20vw"
-                          className="object-contain"
-                        />
-                      ) : (
-                        <GarmentArt
-                          type={c.art}
-                          color={c.id === "atribut" ? "#c1121f" : c.color}
-                          accent={c.color}
-                        />
-                      )}
-                    </span>
-                  </span>
+                  <HoverTiltMedia
+                    maxTilt={7}
+                    hoverScale={1.08}
+                    parallaxOffset={7}
+                    className="aspect-[4/3] bg-soft"
+                    overlay={
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 origin-left scale-x-0 bg-brand transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
+                      />
+                    }
+                  >
+                    {CATEGORY_IMAGES[c.id] ? (
+                      <Image
+                        src={CATEGORY_IMAGES[c.id]!}
+                        alt={c.name}
+                        fill
+                        sizes="20vw"
+                        className="object-contain"
+                      />
+                    ) : (
+                      <GarmentArt
+                        type={c.art}
+                        color={c.id === "atribut" ? "#c1121f" : c.color}
+                        accent={c.color}
+                      />
+                    )}
+                  </HoverTiltMedia>
                   <span className="flex flex-col gap-1 p-4">
                     <span className="font-display text-lg font-extrabold text-ink underline-offset-4 group-hover:underline">
                       {CATEGORY_LABELS[c.id] ?? c.label}
@@ -247,25 +268,40 @@ export default function Home() {
               const sizeRange = `${prod.sizes[0]} - ${prod.sizes[prod.sizes.length - 1]}`;
               return (
                 <ScrollCard key={f.slug} index={i}>
-                  <Link href={`/produk/${f.slug}`} className="group block overflow-hidden rounded-2xl">
-                    <span className="relative block aspect-square overflow-hidden rounded-2xl bg-soft">
+                  <Link href={`/produk/${f.slug}`} className="group block">
+                    <HoverTiltMedia
+                      maxTilt={8}
+                      hoverScale={1.085}
+                      parallaxOffset={10}
+                      className="aspect-square rounded-2xl bg-soft ring-1 ring-inset ring-black/5"
+                      overlay={
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-3 right-3 z-20 grid h-9 w-9 scale-75 place-items-center rounded-full bg-brand text-ink opacity-0 shadow-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-100 group-hover:rotate-45 group-hover:opacity-100"
+                          >
+                            <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M4 12L12 4M12 4H5M12 4V11" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute bottom-3 left-3 z-20 inline-flex translate-y-3 items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ink opacity-0 shadow-sm backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-hover:opacity-100"
+                          >
+                            Lihat Detail
+                          </span>
+                        </>
+                      }
+                    >
                       <Image
                         src={f.image}
                         alt={f.name}
                         fill
                         sizes="25vw"
-                        className="object-cover transition-transform duration-700 ease-[cubic-bezier(.2,.7,.2,1)] group-hover:scale-[1.045]"
+                        className="object-cover"
                       />
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-white/90 text-ink opacity-0 shadow-sm transition-all duration-300 group-hover:rotate-45 group-hover:opacity-100"
-                      >
-                        <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M4 12L12 4M12 4H5M12 4V11" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </span>
-                    </span>
-                    <span className="mt-3 block font-display text-lg font-extrabold text-ink underline-offset-4 group-hover:underline">
+                    </HoverTiltMedia>
+                    <span className="mt-3 block font-display text-lg font-extrabold text-ink underline-offset-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:underline">
                       {f.name}
                     </span>
                     <span className="mt-1 block text-xs text-muted">
