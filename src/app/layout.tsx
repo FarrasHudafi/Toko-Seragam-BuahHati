@@ -3,6 +3,7 @@ import { Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
 import { AuthProvider } from "@/context/AuthContext";
+import { CatalogProvider } from "@/context/CatalogContext";
 
 const display = Playfair_Display({
   variable: "--font-display",
@@ -30,7 +31,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     >
       <body className="flex min-h-full flex-col bg-white text-body">
         <AuthProvider>
-          <StoreProvider>{children}</StoreProvider>
+          <CatalogProvider>
+            <StoreProvider>{children}</StoreProvider>
+          </CatalogProvider>
         </AuthProvider>
       </body>
     </html>

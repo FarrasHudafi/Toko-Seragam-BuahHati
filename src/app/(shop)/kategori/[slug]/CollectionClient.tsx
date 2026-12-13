@@ -6,16 +6,14 @@ import { useMemo, useState } from "react";
 import ProductCard from "@/components/ProductCard";
 import { ChevronDown, CloseIcon, GridIcon, ListIcon, PlusIcon, MinusIcon, WhatsAppIcon } from "@/components/Icons";
 import {
-  CATEGORIES, GENDER_LABEL, PRODUCTS, TYPE_LABEL, searchProducts,
+  GENDER_LABEL, TYPE_LABEL, searchProducts,
   type Gender, type GarmentType, type Product,
 } from "@/data/catalog";
 import { formatRupiah, waLink } from "@/lib/site";
+import { useCatalog } from "@/context/CatalogContext";
 
 const PAGE = 12;
-const ALL_COLORS = Array.from(new Map(PRODUCTS.flatMap((p) => p.colors).map((c) => [c.name, c])).values());
 const SIZE_ORDER = ["24", "26", "28", "30", "32", "34", "36", "38", "S", "M", "L", "XL", "XXL", "All size"];
-const ALL_SIZES = Array.from(new Set(PRODUCTS.flatMap((p) => p.sizes))).sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b));
-const MAX_PRICE = Math.max(...PRODUCTS.map((p) => p.price));
 
 type Sort = "baru" | "murah" | "mahal";
 
@@ -66,29 +64,51 @@ function CheckList<T extends string>({ items, selected, onToggle, limit = 6 }: {
 
 export default function CollectionClient({ slug }: { slug: string }) {
   const sp = useSearchParams();
+  const { products, ready } = useCatalog();
+  // Tunggu katalog termuat (cache atau jaringan) supaya filter harga/warna
+  // punya data nyata pada render pertama.
+  if (products.length === 0 && !ready) {
+    return <div className="px-8 py-24 text-center text-sm">Memuat katalog...</div>;
+  }
   return <CollectionView key={`${slug}?${sp.toString()}`} slug={slug} q={sp.get("q") ?? ""} tipe={sp.get("tipe")} warna={sp.get("warna")} />;
 }
 
 function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tipe: string | null; warna: string | null }) {
-  const cat = CATEGORIES.find((c) => c.id === slug);
+  const { categories, products } = useCatalog();
+  const cat = categories.find((c) => c.id === slug);
+
+  const allColors = useMemo(
+    () => Array.from(new Map(products.flatMap((p) => p.colors).map((c) => [c.name, c])).values()),
+    [products],
+  );
+  const allSizes = useMemo(
+    () => Array.from(new Set(products.flatMap((p) => p.sizes))).sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b)),
+    [products],
+  );
+  const maxPrice = useMemo(
+    () => (products.length > 0 ? Math.max(...products.map((p) => p.price)) : 0),
+    [products],
+  );
+
   const [colors, setColors] = useState<Set<string>>(new Set(warna ? [warna] : []));
   const [sizes, setSizes] = useState<Set<string>>(new Set());
   const [genders, setGenders] = useState<Set<Gender>>(new Set());
   const [types, setTypes] = useState<Set<GarmentType>>(new Set(tipe && tipe in TYPE_LABEL ? [tipe as GarmentType] : []));
   const [cats, setCats] = useState<Set<string>>(new Set());
   const [min, setMin] = useState(0);
-  const [max, setMax] = useState(MAX_PRICE);
+  // `null` = belum disentuh admin → ikuti harga maksimum katalog saat ini.
+  const [max, setMax] = useState<number | null>(null);
+  const effMax = max ?? maxPrice;
   const [sort, setSort] = useState<Sort>("baru");
   const [list, setList] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [drawer, setDrawer] = useState(false);
 
   const base = useMemo<Product[]>(() => {
-    if (q) return searchProducts(q);
-    if (slug === "promo") return PRODUCTS.filter((p) => p.compareAt);
-    if (cat) return PRODUCTS.filter((p) => p.categoryId === cat.id);
-    return PRODUCTS;
-  }, [slug, q, cat]);
+    if (q) return searchProducts(q, products, categories);
+    if (cat) return products.filter((p) => p.categoryId === cat.id);
+    return products;
+  }, [q, cat, products, categories]);
 
   const result = useMemo(() => {
     const out = base.filter(
@@ -98,13 +118,13 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
         (!genders.size || genders.has(p.gender)) &&
         (!types.size || types.has(p.type)) &&
         (!cats.size || cats.has(p.categoryId)) &&
-        p.price >= min && p.price <= max,
+        p.price >= min && p.price <= effMax,
     );
     if (sort === "murah") out.sort((a, b) => a.price - b.price);
     if (sort === "mahal") out.sort((a, b) => b.price - a.price);
     if (sort === "baru") out.sort((a, b) => b.order - a.order);
     return out;
-  }, [base, colors, sizes, genders, types, cats, min, max, sort]);
+  }, [base, colors, sizes, genders, types, cats, min, effMax, sort]);
 
   const count = <K extends string>(get: (p: Product) => K) => {
     const m = new Map<K, number>();
@@ -118,15 +138,15 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
   const typeCount = count((p) => p.type);
   const catCount = count((p) => p.categoryId);
 
-  const active = colors.size + sizes.size + genders.size + types.size + cats.size + (min > 0 || max < MAX_PRICE ? 1 : 0);
-  const reset = () => { setColors(new Set()); setSizes(new Set()); setGenders(new Set()); setTypes(new Set()); setCats(new Set()); setMin(0); setMax(MAX_PRICE); };
-  const title = q ? `Hasil untuk "${q}"` : slug === "promo" ? "Promo" : cat ? cat.name : "Semua Seragam";
+  const active = colors.size + sizes.size + genders.size + types.size + cats.size + (min > 0 || effMax < maxPrice ? 1 : 0);
+  const reset = () => { setColors(new Set()); setSizes(new Set()); setGenders(new Set()); setTypes(new Set()); setCats(new Set()); setMin(0); setMax(null); };
+  const title = q ? `Hasil untuk "${q}"` : cat ? cat.name : "Semua Seragam";
 
   const filters = (
     <div className="space-y-4">
       <Section title="Warna">
         <div className="flex flex-wrap gap-2">
-          {ALL_COLORS.map((c) => (
+          {allColors.map((c) => (
             <button key={c.name} type="button" aria-pressed={colors.has(c.name)} aria-label={c.name} title={c.name} onClick={() => setColors(toggle(colors, c.name))} className={`hp-opt-label h-9 w-9 border p-0.5 ${colors.has(c.name) ? "border-ink" : "border-neutral-300 hover:border-ink"}`}>
               <span className="block h-full w-full border border-black/10" style={{ background: c.hex }} />
             </button>
@@ -137,25 +157,25 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
       <Section title="Harga">
         <div className="flex items-center gap-2 text-sm">
           <label className="flex-1"><span className="sr-only">Harga minimum</span>
-            <input type="number" min={0} max={max} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value) || 0, max))} className="w-full border border-neutral-300 px-2 py-2 text-ink" />
+            <input type="number" min={0} max={effMax} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value) || 0, effMax))} className="w-full border border-neutral-300 px-2 py-2 text-ink" />
           </label>
           <span>-</span>
           <label className="flex-1"><span className="sr-only">Harga maksimum</span>
-            <input type="number" min={min} max={MAX_PRICE} step={5000} value={max} onChange={(e) => setMax(Math.max(Number(e.target.value) || 0, min))} className="w-full border border-neutral-300 px-2 py-2 text-ink" />
+            <input type="number" min={min} max={maxPrice} step={5000} value={effMax} onChange={(e) => setMax(Math.max(Number(e.target.value) || 0, min))} className="w-full border border-neutral-300 px-2 py-2 text-ink" />
           </label>
         </div>
         <div className="dual-range mt-5">
           <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-neutral-300" />
-          <div className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-ink" style={{ left: `${(min / MAX_PRICE) * 100}%`, right: `${100 - (max / MAX_PRICE) * 100}%` }} />
-          <input type="range" aria-label="Harga minimum" min={0} max={MAX_PRICE} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value), max))} />
-          <input type="range" aria-label="Harga maksimum" min={0} max={MAX_PRICE} step={5000} value={max} onChange={(e) => setMax(Math.max(Number(e.target.value), min))} />
+          <div className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-ink" style={{ left: `${maxPrice > 0 ? (min / maxPrice) * 100 : 0}%`, right: `${maxPrice > 0 ? 100 - (effMax / maxPrice) * 100 : 100}%` }} />
+          <input type="range" aria-label="Harga minimum" min={0} max={maxPrice} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value), effMax))} />
+          <input type="range" aria-label="Harga maksimum" min={0} max={maxPrice} step={5000} value={effMax} onChange={(e) => setMax(Math.max(Number(e.target.value), min))} />
         </div>
-        <p className="mt-2 text-xs text-muted">{formatRupiah(min)} sampai {formatRupiah(max)}</p>
+        <p className="mt-2 text-xs text-muted">{formatRupiah(min)} sampai {formatRupiah(effMax)}</p>
       </Section>
 
       <Section title="Ukuran">
         <div className="flex flex-wrap gap-2">
-          {ALL_SIZES.map((s) => (
+          {allSizes.map((s) => (
             <button key={s} type="button" aria-pressed={sizes.has(s)} onClick={() => setSizes(toggle(sizes, s))} className={`hp-opt-label min-w-9 border px-2 py-1.5 text-xs ${sizes.has(s) ? "border-ink bg-ink text-white" : "border-neutral-300 bg-soft text-ink hover:border-ink"}`}>
               {s}
             </button>
@@ -167,9 +187,9 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
         <CheckList items={(["putra", "putri", "unisex"] as Gender[]).map((g) => ({ value: g, label: GENDER_LABEL[g], count: genderCount.get(g) ?? 0 }))} selected={genders} onToggle={(v) => setGenders(toggle(genders, v))} />
       </Section>
 
-      {(slug === "semua" || slug === "promo" || q) && (
+      {(slug === "semua" || q) && (
         <Section title="Jenjang">
-          <CheckList items={CATEGORIES.map((c) => ({ value: c.id as string, label: c.name, count: catCount.get(c.id) ?? 0 }))} selected={cats} onToggle={(v) => setCats(toggle(cats, v))} />
+          <CheckList items={categories.map((c) => ({ value: c.id as string, label: c.name, count: catCount.get(c.id) ?? 0 }))} selected={cats} onToggle={(v) => setCats(toggle(cats, v))} />
         </Section>
       )}
 
@@ -214,8 +234,8 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
               {[...sizes].map((v) => <Chip key={v} label={`Ukuran ${v}`} onRemove={() => setSizes(toggle(sizes, v))} />)}
               {[...genders].map((v) => <Chip key={v} label={GENDER_LABEL[v]} onRemove={() => setGenders(toggle(genders, v))} />)}
               {[...types].map((v) => <Chip key={v} label={TYPE_LABEL[v]} onRemove={() => setTypes(toggle(types, v))} />)}
-              {[...cats].map((v) => <Chip key={v} label={CATEGORIES.find((c) => c.id === v)?.name ?? v} onRemove={() => setCats(toggle(cats, v))} />)}
-              {(min > 0 || max < MAX_PRICE) && <Chip label={`${formatRupiah(min)} - ${formatRupiah(max)}`} onRemove={() => { setMin(0); setMax(MAX_PRICE); }} />}
+              {[...cats].map((v) => <Chip key={v} label={categories.find((c) => c.id === v)?.name ?? v} onRemove={() => setCats(toggle(cats, v))} />)}
+              {(min > 0 || effMax < maxPrice) && <Chip label={`${formatRupiah(min)} - ${formatRupiah(effMax)}`} onRemove={() => { setMin(0); setMax(null); }} />}
               <button type="button" onClick={reset} className="ml-1 underline underline-offset-4 hover:text-ink">Hapus semua</button>
             </div>
           )}

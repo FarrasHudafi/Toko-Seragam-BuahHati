@@ -3,32 +3,41 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, CloseIcon, HeartIcon } from "@/components/Icons";
-import { PRODUCTS, type Product } from "@/data/catalog";
+import { primaryImage, type Product } from "@/data/catalog";
 import { formatRupiah } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
+import { useCatalog } from "@/context/CatalogContext";
 
 /* Pramuka brown theme used across this category page. */
 const BROWN = "#8b5a2b";
 
-const PRAMUKA_PRODUCTS = PRODUCTS.filter((p) => p.categoryId === "pramuka");
-
-const SIZE_OPTIONS = Array.from(new Set(PRAMUKA_PRODUCTS.flatMap((p) => p.sizes))).sort(
-  (a, b) => Number(a) - Number(b),
-);
+const SIZE_ORDER = ["24", "26", "28", "30", "32", "34", "36", "38", "S", "M", "L", "XL", "XXL"];
 
 const COLOR_OPTIONS = [
   { name: "Coklat Pramuka", hex: "#8b5a2b" },
   { name: "Coklat Muda", hex: "#c9a66b" },
+  { name: "Merah", hex: "#c1121f" },
+  { name: "Biru", hex: "#1d4e89" },
+  { name: "Biru Dongker", hex: "#14213d" },
+  { name: "Hitam", hex: "#111827" },
+  { name: "Hijau Tua", hex: "#14532d" },
+  { name: "Toska", hex: "#0f766e" },
+  { name: "Kuning", hex: "#f2c200" },
 ];
 
 const PRICE_MIN = 50000;
-const PRICE_MAX = 150000;
+const PRICE_MAX = 200000;
 
-/* Photos for the Pramuka redesign will live in /public/images/pramuka. */
-const PHOTO: Record<string, string> = {
-  // "setelan-pramuka-siaga": "/images/pramuka/Product Image.webp",
-  // "setelan-pramuka-penggalang": "/images/pramuka/Product Image 2.webp",
-  // "kemeja-pramuka-penegak": "/images/pramuka/Product Image 3.webp",
+type SubGroup = "pramuka" | "olahraga" | "batik";
+const SUB_GROUPS: Array<{ key: SubGroup; label: string }> = [
+  { key: "pramuka", label: "Pramuka" },
+  { key: "olahraga", label: "Olahraga" },
+  { key: "batik", label: "Batik" },
+];
+const subGroupOf = (p: Product): SubGroup => {
+  if (p.type === "batik") return "batik";
+  if (p.type === "kaos" || p.type === "jaket" || p.slug === "celana-training-sekolah") return "olahraga";
+  return "pramuka";
 };
 
 type Avail = "ready" | "preorder";
@@ -36,6 +45,12 @@ const AVAILABILITY: Record<string, Avail> = {
   "setelan-pramuka-siaga": "ready",
   "setelan-pramuka-penggalang": "preorder",
   "kemeja-pramuka-penegak": "ready",
+  "kaos-olahraga-sd": "ready",
+  "kaos-olahraga-smp-sma": "ready",
+  "celana-training-sekolah": "ready",
+  "jaket-olahraga-sekolah": "preorder",
+  "kemeja-batik-sekolah": "ready",
+  "batik-sekolah-lengan-panjang": "ready",
 };
 const availOf = (p: Product): Avail => AVAILABILITY[p.slug] ?? "ready";
 
@@ -67,6 +82,17 @@ function matchesGender(p: Product, g: Set<GenderKey>) {
 }
 
 export default function PramukaCategoryClient() {
+  const { products, ready } = useCatalog();
+  const pramukaProducts = useMemo(
+    () => products.filter((p) => p.categoryId === "pramuka"),
+    [products],
+  );
+  const sizeOptions = useMemo(
+    () => Array.from(new Set(pramukaProducts.flatMap((p) => p.sizes))).sort((a, b) => SIZE_ORDER.indexOf(a) - SIZE_ORDER.indexOf(b)),
+    [pramukaProducts],
+  );
+
+  const [subGroups, setSubGroups] = useState<Set<SubGroup>>(new Set());
   const [genders, setGenders] = useState<Set<GenderKey>>(new Set());
   const [sizes, setSizes] = useState<Set<string>>(new Set());
   const [min, setMin] = useState(PRICE_MIN);
@@ -77,8 +103,9 @@ export default function PramukaCategoryClient() {
   const [showFilter, setShowFilter] = useState(false);
 
   const result = useMemo(() => {
-    const out = PRAMUKA_PRODUCTS.filter(
+    const out = pramukaProducts.filter(
       (p) =>
+        (!subGroups.size || subGroups.has(subGroupOf(p))) &&
         matchesGender(p, genders) &&
         (!sizes.size || p.sizes.some((s) => sizes.has(s))) &&
         (!avail.size || avail.has(availOf(p))) &&
@@ -90,13 +117,14 @@ export default function PramukaCategoryClient() {
     else if (sort === "mahal") out.sort((a, b) => b.price - a.price);
     else out.sort((a, b) => b.order - a.order);
     return out;
-  }, [genders, sizes, avail, colors, min, max, sort]);
+  }, [pramukaProducts, subGroups, genders, sizes, avail, colors, min, max, sort]);
 
   const priceChanged = min > PRICE_MIN || max < PRICE_MAX;
   const activeCount =
-    genders.size + sizes.size + avail.size + colors.size + (priceChanged ? 1 : 0);
+    subGroups.size + genders.size + sizes.size + avail.size + colors.size + (priceChanged ? 1 : 0);
 
   const reset = () => {
+    setSubGroups(new Set());
     setGenders(new Set());
     setSizes(new Set());
     setAvail(new Set());
@@ -107,6 +135,10 @@ export default function PramukaCategoryClient() {
 
   const availLabel = (a: Avail) => (a === "ready" ? "Ready stock" : "Pre-order");
 
+  if (products.length === 0 && !ready) {
+    return <div className="px-8 py-24 text-center text-sm">Memuat katalog...</div>;
+  }
+
   return (
     <div className="bg-[#f7f6f2]" style={{ ["--pramuka" as string]: BROWN }}>
       <div className="mx-auto max-w-[1280px] px-4 pb-16 md:px-8">
@@ -116,21 +148,21 @@ export default function PramukaCategoryClient() {
           <span className="mx-1.5">/</span>
           <Link href="/kategori/semua" className="transition-colors hover:text-ink">Kategori</Link>
           <span className="mx-1.5">/</span>
-          <span className="text-ink">Pramuka</span>
+          <span className="text-ink">Pramuka, Olahraga &amp; Batik</span>
         </nav>
 
         {/* Title + count */}
         <div className="mt-5 flex items-start justify-between gap-4">
           <h1 className="font-display text-3xl font-bold leading-tight text-ink md:text-[2.75rem]">
-            Seragam Pramuka
+            Pramuka, Olahraga &amp; Batik
           </h1>
           <span className="shrink-0 whitespace-nowrap pt-2 text-sm text-neutral-500">
             {result.length} produk
           </span>
         </div>
         <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-neutral-600">
-          Setelan Pramuka siaga, penggalang dan penegak sesuai ketentuan. Bahan rapih drill, warna tidak mudah pudar,
-          ukuran lengkap untuk semua jenjang.
+          Setelan Pramuka siaga, penggalang, dan penegak, lengkap dengan kaos olahraga, training, jaket, serta seragam
+          batik sekolah. Bahan nyaman dipakai dan ukuran lengkap untuk semua jenjang.
         </p>
 
         {/* Mobile filter toggle */}
@@ -175,19 +207,30 @@ export default function PramukaCategoryClient() {
               </div>
             </FilterGroup>
 
-            {/* Jenjang Pramuka */}
-            <FilterGroup title="Jenjang">
+            {/* Jenis Produk */}
+            <FilterGroup title="Jenis produk">
               <div className="flex flex-wrap gap-2">
-                <span className={pillCls(true)}>Siaga</span>
-                <span className={pillCls(true)}>Penggalang</span>
-                <span className={pillCls(true)}>Penegak</span>
+                {SUB_GROUPS.map((sg) => {
+                  const on = subGroups.has(sg.key);
+                  return (
+                    <button
+                      key={sg.key}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setSubGroups(toggle(subGroups, sg.key))}
+                      className={pillCls(on)}
+                    >
+                      {sg.label}
+                    </button>
+                  );
+                })}
               </div>
             </FilterGroup>
 
             {/* Ukuran */}
             <FilterGroup title="Ukuran">
               <div className="flex flex-wrap gap-2">
-                {SIZE_OPTIONS.map((s) => {
+                {sizeOptions.map((s) => {
                   const on = sizes.has(s);
                   return (
                     <button
@@ -296,6 +339,9 @@ export default function PramukaCategoryClient() {
             {/* Active filters + sort */}
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex flex-wrap items-center gap-2">
+                {[...subGroups].map((sg) => (
+                  <Chip key={sg} label={SUB_GROUPS.find((x) => x.key === sg)!.label} onRemove={() => setSubGroups(toggle(subGroups, sg))} />
+                ))}
                 {[...genders].map((g) => (
                   <Chip key={g} label={GENDERS.find((x) => x.key === g)!.label} onRemove={() => setGenders(toggle(genders, g))} />
                 ))}
@@ -413,7 +459,8 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
 function PramukaCard({ product }: { product: Product }) {
   const { wishlist, toggleWishlist, ready } = useStore();
   const wished = ready && wishlist.includes(product.slug);
-  const photo = PHOTO[product.slug];
+  // Foto utama dari database (produk.images).
+  const photo = primaryImage(product);
   const availability = availOf(product);
 
   return (

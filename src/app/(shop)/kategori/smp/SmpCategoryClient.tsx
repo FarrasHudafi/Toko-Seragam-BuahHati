@@ -3,18 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronDown, CloseIcon, HeartIcon } from "@/components/Icons";
-import { PRODUCTS, type Product } from "@/data/catalog";
+import { primaryImage, type Product } from "@/data/catalog";
 import { formatRupiah } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
+import { useCatalog } from "@/context/CatalogContext";
 
 /* Royal blue theme used across this SMP category page. */
 const BLUE = "#1d4e89";
-
-const SMP_PRODUCTS = PRODUCTS.filter((p) => p.categoryId === "smp");
-
-const SIZE_OPTIONS = Array.from(new Set(SMP_PRODUCTS.flatMap((p) => p.sizes))).sort(
-  (a, b) => Number(a) - Number(b),
-);
 
 const COLOR_OPTIONS = [
   { name: "Putih", hex: "#ffffff" },
@@ -24,15 +19,6 @@ const COLOR_OPTIONS = [
 
 const PRICE_MIN = 50000;
 const PRICE_MAX = 200000;
-
-/* Photos for the SMP redesign will live in /public/images/smp. */
-const PHOTO: Record<string, string> = {
-  // "kemeja-smp-putih-saku": "/images/smp/Product Image.webp",
-  // "celana-panjang-biru-smp": "/images/smp/Product Image 2.webp",
-  // "rok-biru-smp-lipit": "/images/smp/Product Image 3.webp",
-  // "blus-smp-putih-lengan-panjang": "/images/smp/Product Image 4.webp",
-  // "setelan-smp-lengkap": "/images/smp/Product Image 5.webp",
-};
 
 type Avail = "ready" | "preorder";
 const AVAILABILITY: Record<string, Avail> = {
@@ -72,6 +58,16 @@ function matchesGender(p: Product, g: Set<GenderKey>) {
 }
 
 export default function SmpCategoryClient() {
+  const { products, ready } = useCatalog();
+  const smpProducts = useMemo(
+    () => products.filter((p) => p.categoryId === "smp"),
+    [products],
+  );
+  const sizeOptions = useMemo(
+    () => Array.from(new Set(smpProducts.flatMap((p) => p.sizes))).sort((a, b) => Number(a) - Number(b)),
+    [smpProducts],
+  );
+
   const [genders, setGenders] = useState<Set<GenderKey>>(new Set());
   const [sizes, setSizes] = useState<Set<string>>(new Set());
   const [min, setMin] = useState(PRICE_MIN);
@@ -82,7 +78,7 @@ export default function SmpCategoryClient() {
   const [showFilter, setShowFilter] = useState(false);
 
   const result = useMemo(() => {
-    const out = SMP_PRODUCTS.filter(
+    const out = smpProducts.filter(
       (p) =>
         matchesGender(p, genders) &&
         (!sizes.size || p.sizes.some((s) => sizes.has(s))) &&
@@ -95,7 +91,7 @@ export default function SmpCategoryClient() {
     else if (sort === "mahal") out.sort((a, b) => b.price - a.price);
     else out.sort((a, b) => b.order - a.order);
     return out;
-  }, [genders, sizes, avail, colors, min, max, sort]);
+  }, [smpProducts, genders, sizes, avail, colors, min, max, sort]);
 
   const priceChanged = min > PRICE_MIN || max < PRICE_MAX;
   const activeCount =
@@ -111,6 +107,10 @@ export default function SmpCategoryClient() {
   };
 
   const availLabel = (a: Avail) => (a === "ready" ? "Ready stock" : "Pre-order");
+
+  if (products.length === 0 && !ready) {
+    return <div className="px-8 py-24 text-center text-sm">Memuat katalog...</div>;
+  }
 
   return (
     <div className="bg-[#f7f6f2]" style={{ ["--smp" as string]: BLUE }}>
@@ -192,7 +192,7 @@ export default function SmpCategoryClient() {
             {/* Ukuran */}
             <FilterGroup title="Ukuran">
               <div className="flex flex-wrap gap-2">
-                {SIZE_OPTIONS.map((s) => {
+                {sizeOptions.map((s) => {
                   const on = sizes.has(s);
                   return (
                     <button
@@ -418,7 +418,8 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
 function SmpCard({ product }: { product: Product }) {
   const { wishlist, toggleWishlist, ready } = useStore();
   const wished = ready && wishlist.includes(product.slug);
-  const photo = PHOTO[product.slug];
+  // Foto utama dari database (produk.images).
+  const photo = primaryImage(product);
   const availability = availOf(product);
 
   return (

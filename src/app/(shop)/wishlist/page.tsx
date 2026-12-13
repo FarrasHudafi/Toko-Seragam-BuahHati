@@ -3,16 +3,20 @@
 import Link from "next/link";
 import PageShell from "@/components/PageShell";
 import ProductCard from "@/components/ProductCard";
-import { PRODUCT_BY_SLUG } from "@/data/catalog";
 import { useStore } from "@/context/StoreContext";
+import { useCatalog } from "@/context/CatalogContext";
 
 export default function WishlistPage() {
   const { ready, wishlist } = useStore();
-  const items = wishlist.flatMap((s) => (PRODUCT_BY_SLUG[s] ? [PRODUCT_BY_SLUG[s]] : []));
+  const { ready: catalogReady, productBySlug } = useCatalog();
+  const items = wishlist.flatMap((s) => {
+    const p = productBySlug.get(s);
+    return p ? [p] : [];
+  });
 
   return (
     <PageShell title="Wishlist" intro="Produk yang Anda simpan. Tersimpan di browser ini, belum terhubung ke akun.">
-      {!ready ? (
+      {!ready || !catalogReady ? (
         <p className="py-12 text-sm">Memuat wishlist...</p>
       ) : items.length === 0 ? (
         <div className="py-16 text-center">

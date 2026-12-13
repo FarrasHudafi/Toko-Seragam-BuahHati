@@ -3,18 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronDown, CloseIcon, HeartIcon, } from "@/components/Icons";
-import { PRODUCTS, type Product } from "@/data/catalog";
+import { primaryImage, type Product } from "@/data/catalog";
 import { formatRupiah, } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
+import { useCatalog } from "@/context/CatalogContext";
 
 /* Deep forest green theme used across this SD category page. */
 const GREEN = "#1f4a3b";
-
-const SD_PRODUCTS = PRODUCTS.filter((p) => p.categoryId === "sd");
-
-const SIZE_OPTIONS = Array.from(new Set(SD_PRODUCTS.flatMap((p) => p.sizes))).sort(
-  (a, b) => Number(a) - Number(b),
-);
 
 const COLOR_OPTIONS = [
   { name: "Putih", hex: "#ffffff" },
@@ -23,16 +18,6 @@ const COLOR_OPTIONS = [
 
 const PRICE_MIN = 50000;
 const PRICE_MAX = 200000;
-
-/* Photos for the SD redesign live in /public/images/sd. */
-const PHOTO: Record<string, string> = {
-  "kemeja-sd-putih-lengan-pendek": "/images/sd/Product Image 2.webp",
-  "celana-pendek-merah-sd": "/images/sd/Product Image 4.webp",
-  "rok-merah-sd-rempel": "/images/sd/Product Image 9.webp",
-  "setelan-sd-lengkap-putra": "/images/sd/Product Image.webp",
-  "setelan-sd-lengkap-putri": "/images/sd/Product Image 5.webp",
-  "kemeja-sd-lengan-panjang": "/images/sd/Product Image 7.webp",
-};
 
 type Avail = "ready" | "preorder";
 const AVAILABILITY: Record<string, Avail> = {
@@ -73,6 +58,16 @@ function matchesGender(p: Product, g: Set<GenderKey>) {
 }
 
 export default function SdCategoryClient() {
+  const { products, ready } = useCatalog();
+  const sdProducts = useMemo(
+    () => products.filter((p) => p.categoryId === "sd"),
+    [products],
+  );
+  const sizeOptions = useMemo(
+    () => Array.from(new Set(sdProducts.flatMap((p) => p.sizes))).sort((a, b) => Number(a) - Number(b)),
+    [sdProducts],
+  );
+
   const [genders, setGenders] = useState<Set<GenderKey>>(new Set());
   const [sizes, setSizes] = useState<Set<string>>(new Set());
   const [min, setMin] = useState(PRICE_MIN);
@@ -83,7 +78,7 @@ export default function SdCategoryClient() {
   const [showFilter, setShowFilter] = useState(false);
 
   const result = useMemo(() => {
-    const out = SD_PRODUCTS.filter(
+    const out = sdProducts.filter(
       (p) =>
         matchesGender(p, genders) &&
         (!sizes.size || p.sizes.some((s) => sizes.has(s))) &&
@@ -96,7 +91,7 @@ export default function SdCategoryClient() {
     else if (sort === "mahal") out.sort((a, b) => b.price - a.price);
     else out.sort((a, b) => b.order - a.order);
     return out;
-  }, [genders, sizes, avail, colors, min, max, sort]);
+  }, [sdProducts, genders, sizes, avail, colors, min, max, sort]);
 
   const priceChanged = min > PRICE_MIN || max < PRICE_MAX;
   const activeCount =
@@ -112,6 +107,10 @@ export default function SdCategoryClient() {
   };
 
   const availLabel = (a: Avail) => (a === "ready" ? "Ready stock" : "Pre-order");
+
+  if (products.length === 0 && !ready) {
+    return <div className="px-8 py-24 text-center text-sm">Memuat katalog...</div>;
+  }
 
   return (
     <div className="bg-[#f7f6f2]" style={{ ["--sd" as string]: GREEN }}>
@@ -193,7 +192,7 @@ export default function SdCategoryClient() {
             {/* Ukuran */}
             <FilterGroup title="Ukuran">
               <div className="flex flex-wrap gap-2">
-                {SIZE_OPTIONS.map((s) => {
+                {sizeOptions.map((s) => {
                   const on = sizes.has(s);
                   return (
                     <button
@@ -419,7 +418,9 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
 function SdCard({ product }: { product: Product }) {
   const { wishlist, toggleWishlist, ready } = useStore();
   const wished = ready && wishlist.includes(product.slug);
-  const photo = PHOTO[product.slug];
+  // Foto utama dari database (produk.images); fallback: ilustrasi GarmentArt
+  // ditangani di halaman detail, kartu ini menampilkan placeholder teks.
+  const photo = primaryImage(product);
   const availability = availOf(product);
 
   return (

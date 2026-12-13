@@ -13,12 +13,11 @@ import { ScrollCard } from "@/components/motion/ScrollCard";
 import { ScrollHeading } from "@/components/motion/ScrollHeading";
 import { WordScrub } from "@/components/motion/WordScrub";
 import {
-  CATEGORIES,
-  PRODUCT_BY_SLUG,
-  PRODUCTS,
+  NAV_FALLBACK_CATEGORIES,
   type CategoryId,
 } from "@/data/catalog";
 import { formatRupiah } from "@/lib/site";
+import { useCatalog } from "@/context/CatalogContext";
 
 const smoothEase = [0.22, 1, 0.36, 1] as const;
 
@@ -27,13 +26,13 @@ const CATEGORY_IMAGES: Partial<Record<CategoryId, string>> = {
   smp: "/images/Frame2.png",
   sma: "/images/Frame3.png",
   pramuka: "/images/Frame4.png",
-  "olahraga-batik": "/images/Frame5.png",
 };
 
 const CATEGORY_LABELS: Partial<Record<CategoryId, string>> = {
   sd: "SD (Merah Putih)",
   smp: "SMP (Putih Biru)",
-  sma: "SMA (Putih Abu-abu)",
+  sma: "SMA / SMK (Putih Abu-abu)",
+  pramuka: "Pramuka, Olahraga & Batik",
 };
 
 const FEATURED = [
@@ -81,9 +80,11 @@ const TESTIMONIALS = [
 ];
 
 export default function Home() {
+  const { categories, products, productBySlug } = useCatalog();
   const countFor = (id: CategoryId) =>
-    PRODUCTS.filter((p) => p.categoryId === id).length;
+    products.filter((p) => p.categoryId === id).length;
   const reduced = useReducedMotion();
+  const homeCats = categories.length > 0 ? categories : NAV_FALLBACK_CATEGORIES;
 
   return (
     <>
@@ -195,8 +196,8 @@ export default function Home() {
               className="mt-3 text-sm text-body"
             />
           </div>
-          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
-            {CATEGORIES.filter((c) => c.id !== "atribut").map((c, i) => (
+          <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {homeCats.filter((c) => c.id !== "atribut").map((c, i) => (
               <ScrollCard key={c.id} index={i}>
                 <Link
                   href={`/kategori/${c.id}`}
@@ -264,7 +265,8 @@ export default function Home() {
           </div>
           <ul className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURED.map((f, i) => {
-              const prod = PRODUCT_BY_SLUG[f.slug];
+              const prod = productBySlug.get(f.slug);
+              if (!prod) return null;
               const sizeRange = `${prod.sizes[0]} - ${prod.sizes[prod.sizes.length - 1]}`;
               return (
                 <ScrollCard key={f.slug} index={i}>
