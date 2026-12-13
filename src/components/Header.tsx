@@ -11,14 +11,11 @@ import {
   SearchIcon,
   UserIcon,
 } from "./Icons";
-import { CATEGORIES, TYPE_LABEL } from "@/data/catalog";
+import { NAV_FALLBACK_CATEGORIES, TYPE_LABEL, type Category } from "@/data/catalog";
 import { SITE } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
 import { useAuth } from "@/context/AuthContext";
-
-const uniformCats = CATEGORIES.filter((c) =>
-  ["sd", "smp", "sma", "pramuka"].includes(c.id),
-);
+import { useCatalog } from "@/context/CatalogContext";
 
 /* Semua link kategori navbar mengarah ke /kategori/[slug]; SD memakai halaman khusus, sisanya route dinamis. */
 const catHref = (id: string) => `/kategori/${id}`;
@@ -34,8 +31,15 @@ const NAV = [
 export default function Header() {
   const { totalQty, wishlist, setSearchOpen } = useStore();
   const { user, ready: authReady } = useAuth();
+  const { categories } = useCatalog();
   const [mobile, setMobile] = useState(false);
   const [mobileSub, setMobileSub] = useState(false);
+
+  // Kategori navbar dari database; fallback statis selama katalog dimuat
+  // atau bila backend tidak dapat dihubungi, supaya menu tidak kosong.
+  const uniformCats: Category[] = (
+    categories.length > 0 ? categories : NAV_FALLBACK_CATEGORIES
+  ).filter((c) => ["sd", "smp", "sma", "pramuka"].includes(c.id));
 
   // Item "Dashboard" hanya dirender untuk admin yang sesi tervalidasi —
   // user biasa dan pengunjung tidak melihatnya sama sekali.
@@ -93,48 +97,35 @@ export default function Header() {
                     <ChevronDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-180" />
                   </button>
                   <div className="hp-mega-nav invisible absolute inset-x-0 top-full -translate-y-1.5 border-t border-neutral-200 bg-white opacity-0 shadow-[0_12px_24px_-12px_rgba(0,0,0,0.25)] transition-all duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-                    <div className="mx-auto grid max-w-7xl grid-cols-[1fr_1fr_1fr_1fr_1.3fr] gap-8 px-8 py-8">
-                      {uniformCats.map((c) => (
-                        <div key={c.id}>
-                          <Link
-                            href={catHref(c.id)}
-                            className="font-display text-lg font-extrabold text-ink hover:underline"
-                          >
-                            {c.name}
-                          </Link>
-                          <ul className="mt-3 space-y-2 text-sm">
-                            {(
-                              [
-                                "kemeja",
-                                "blus",
-                                "celana",
-                                "rok",
-                                "setelan",
-                              ] as const
-                            ).map((t) => (
-                              <li key={t}>
-                                <Link
-                                  href={`/kategori/${c.id}?tipe=${t}`}
-                                  className="text-muted transition-colors duration-200 hover:text-ink"
-                                >
-                                  {TYPE_LABEL[t]}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                      <Link
-                        href="/kategori/promo"
-                        className="group/promo flex flex-col justify-between overflow-hidden bg-brand-soft p-6 text-ink"
-                      >
-                        <span className="font-display text-2xl font-black leading-tight transition-transform duration-500 group-hover/promo:translate-x-1">
-                          Paket tahun ajaran baru
-                        </span>
-                        <span className="mt-6 text-sm font-bold underline underline-offset-4">
-                          Lihat promo
-                        </span>
-                      </Link>
+                    <div className="mx-auto grid max-w-7xl grid-cols-4 gap-8 px-8 py-8">
+                      {uniformCats.map((c) => {
+                        const types =
+                          c.id === "pramuka"
+                            ? (["setelan", "kemeja", "kaos", "celana", "batik", "jaket"] as const)
+                            : (["kemeja", "blus", "celana", "rok", "setelan"] as const);
+                        return (
+                          <div key={c.id}>
+                            <Link
+                              href={catHref(c.id)}
+                              className="font-display text-lg font-extrabold text-ink hover:underline"
+                            >
+                              {c.name}
+                            </Link>
+                            <ul className="mt-3 space-y-2 text-sm">
+                              {types.map((t) => (
+                                <li key={t}>
+                                  <Link
+                                    href={`/kategori/${c.id}?tipe=${t}`}
+                                    className="text-muted transition-colors duration-200 hover:text-ink"
+                                  >
+                                    {TYPE_LABEL[t]}
+                                  </Link>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

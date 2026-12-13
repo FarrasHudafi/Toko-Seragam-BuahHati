@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { useState } from "react";
 import ProductCarousel from "@/components/ProductCarousel";
 import ProductImage from "@/components/ProductImage";
 import SizeChartModal from "@/components/SizeChartModal";
 import { ChevronLeft, ChevronRight, HeartIcon, MinusIcon, PlusIcon, ReturnIcon, RulerIcon, TruckIcon, WhatsAppIcon } from "@/components/Icons";
-import { CATEGORIES, discountPercent, GENDER_LABEL, relatedProducts, TYPE_LABEL, type Product } from "@/data/catalog";
+import { discountPercent, GENDER_LABEL, relatedProducts, TYPE_LABEL } from "@/data/catalog";
 import type { ArtView } from "@/components/GarmentArt";
 import { formatRupiah, SITE, waLink } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
+import { useCatalog } from "@/context/CatalogContext";
 
 const VIEWS: { view: ArtView; label: string }[] = [
   { view: "depan", label: "Depan" },
@@ -36,9 +38,10 @@ function Accordion({ icon, title, children }: { icon: React.ReactNode; title: st
   );
 }
 
-export default function ProductView({ product }: { product: Product }) {
+export default function ProductView({ slug }: { slug: string }) {
   const { addToCart, wishlist, toggleWishlist } = useStore();
-  const [color, setColor] = useState(product.colors[0].name);
+  const { categories, products, productBySlug, ready } = useCatalog();
+  const [color, setColor] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [idx, setIdx] = useState(0);
@@ -46,7 +49,18 @@ export default function ProductView({ product }: { product: Product }) {
   const [tab, setTab] = useState<"detail" | "ulasan">("detail");
   const [hint, setHint] = useState(false);
 
-  const cat = CATEGORIES.find((c) => c.id === product.categoryId)!;
+  const product = productBySlug.get(slug);
+  if (!product) {
+    if (!ready) {
+      return <div className="px-8 py-24 text-center text-sm">Memuat produk...</div>;
+    }
+    notFound();
+  }
+
+  // Warna aktif: pilihan user bila valid, fallback warna pertama produk.
+  const activeColor =
+    color && product.colors.some((c) => c.name === color) ? color : product.colors[0]?.name ?? "";
+  const cat = categories.find((c) => c.id === product.categoryId);
   const pct = discountPercent(product);
   const wished = wishlist.includes(product.slug);
   const go = (d: number) => setIdx((i) => (i + d + VIEWS.length) % VIEWS.length);
@@ -54,16 +68,16 @@ export default function ProductView({ product }: { product: Product }) {
 
   const add = () => {
     if (!size) { setHint(true); return; }
-    addToCart(product.slug, color, size, qty);
+    addToCart(product.slug, activeColor, size, qty);
   };
 
-  const waText = `Halo ${SITE.name}, saya ingin memesan:\n${product.name}\nWarna: ${color}\nUkuran: ${size ?? "(belum dipilih)"}\nJumlah: ${qty}\nTotal: ${formatRupiah(product.price * qty)}\n\nMohon konfirmasi stok dan ongkir.`;
+  const waText = `Halo ${SITE.name}, saya ingin memesan:\n${product.name}\nWarna: ${activeColor}\nUkuran: ${size ?? "(belum dipilih)"}\nJumlah: ${qty}\nTotal: ${formatRupiah(product.price * qty)}\n\nMohon konfirmasi stok dan ongkir.`;
 
   return (
     <div data-cc-animate="" className="mx-auto max-w-6xl px-4 pb-8 md:px-8">
       <nav aria-label="Breadcrumb" className="py-4 text-xs uppercase text-muted">
         <Link href="/" className="hover:text-ink">Beranda</Link> <span className="mx-1">/</span>
-        <Link href={`/kategori/${cat.id}`} className="hover:text-ink">{cat.name}</Link> <span className="mx-1">/</span>
+        {cat && (<><Link href={`/kategori/${cat.id}`} className="hover:text-ink">{cat.name}</Link> <span className="mx-1">/</span></>)}
         <span className="text-ink">{product.name}</span>
       </nav>
 
@@ -71,7 +85,7 @@ export default function ProductView({ product }: { product: Product }) {
         <div>
           <div className="relative aspect-square overflow-hidden bg-soft">
             <div key={idx} className="fade-in h-full w-full">
-              <ProductImage product={product} color={color} view={VIEWS[idx].view} index={idx} priority />
+              <ProductImage product={product} color={activeColor} view={VIEWS[idx].view} index={idx} priority />
             </div>
             <button aria-label="Foto sebelumnya" onClick={() => go(-1)} className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 p-2 text-ink transition-colors duration-200 hover:bg-white"><ChevronLeft className="h-6 w-6" /></button>
             <button aria-label="Foto berikutnya" onClick={() => go(1)} className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 p-2 text-ink transition-colors duration-200 hover:bg-white"><ChevronRight className="h-6 w-6" /></button>
@@ -81,7 +95,7 @@ export default function ProductView({ product }: { product: Product }) {
             {VIEWS.map((v, i) => (
               <li key={v.view}>
                 <button type="button" aria-label={`Foto ${v.label}`} aria-current={idx === i} onClick={() => setIdx(i)} className={`hp-opt-label block aspect-square w-full overflow-hidden border-b-2 ${idx === i ? "border-ink" : "border-transparent opacity-70 hover:opacity-100"}`}>
-                  <ProductImage product={product} color={color} view={v.view} index={i} />
+                  <ProductImage product={product} color={activeColor} view={v.view} index={i} />
                 </button>
               </li>
             ))}
@@ -91,7 +105,7 @@ export default function ProductView({ product }: { product: Product }) {
 
         <div>
           <h1 className="font-display text-3xl font-extrabold leading-tight md:text-4xl">{product.name}</h1>
-          <p className="mt-1 text-sm text-muted">{cat.name} / {GENDER_LABEL[product.gender]} / {TYPE_LABEL[product.type]}</p>
+          <p className="mt-1 text-sm text-muted">{cat ? `${cat.name} / ` : ""}{GENDER_LABEL[product.gender]} / {TYPE_LABEL[product.type]}</p>
           <p className="mt-4 flex flex-wrap items-center gap-3 text-ink">
             <span className="text-2xl font-bold">{formatRupiah(product.price)}</span>
             {pct > 0 && (
@@ -103,10 +117,10 @@ export default function ProductView({ product }: { product: Product }) {
           </p>
 
           <div className="mt-6">
-            <p className="text-sm text-ink">Warna: <span className="font-bold">{color}</span></p>
+            <p className="text-sm text-ink">Warna: <span className="font-bold">{activeColor}</span></p>
             <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Warna">
               {product.colors.map((c) => (
-                <button key={c.name} type="button" role="radio" aria-checked={color === c.name} aria-label={c.name} title={c.name} onClick={() => setColor(c.name)} className={`hp-opt-label h-12 w-12 border p-1 ${color === c.name ? "border-ink" : "border-neutral-300 hover:border-ink"}`}>
+                <button key={c.name} type="button" role="radio" aria-checked={activeColor === c.name} aria-label={c.name} title={c.name} onClick={() => setColor(c.name)} className={`hp-opt-label h-12 w-12 border p-1 ${activeColor === c.name ? "border-ink" : "border-neutral-300 hover:border-ink"}`}>
                   <span className="block h-full w-full border border-black/10" style={{ background: c.hex }} />
                 </button>
               ))}
@@ -178,7 +192,7 @@ export default function ProductView({ product }: { product: Product }) {
       </section>
 
       <div className="mt-16 -mx-4 md:-mx-8">
-        <ProductCarousel title="Rekomendasi Produk" products={relatedProducts(product)} center />
+        <ProductCarousel title="Rekomendasi Produk" products={relatedProducts(product, products)} center />
       </div>
 
       <SizeChartModal open={chart} onClose={() => setChart(false)} />

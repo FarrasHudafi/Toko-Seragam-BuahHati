@@ -3,18 +3,13 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronDown, CloseIcon, HeartIcon } from "@/components/Icons";
-import { PRODUCTS, type Product } from "@/data/catalog";
+import { primaryImage, type Product } from "@/data/catalog";
 import { formatRupiah } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
+import { useCatalog } from "@/context/CatalogContext";
 
 /* Neutral gray theme used across this SMA category page. */
 const GRAY = "#6b7280";
-
-const SMA_PRODUCTS = PRODUCTS.filter((p) => p.categoryId === "sma");
-
-const SIZE_OPTIONS = Array.from(new Set(SMA_PRODUCTS.flatMap((p) => p.sizes))).sort(
-  (a, b) => Number(a) - Number(b),
-);
 
 const COLOR_OPTIONS = [
   { name: "Putih", hex: "#ffffff" },
@@ -23,15 +18,6 @@ const COLOR_OPTIONS = [
 
 const PRICE_MIN = 50000;
 const PRICE_MAX = 250000;
-
-/* Photos for the SMA redesign will live in /public/images/sma. */
-const PHOTO: Record<string, string> = {
-  // "kemeja-sma-putih-slim": "/images/sma/Product Image.webp",
-  // "celana-panjang-abu-sma": "/images/sma/Product Image 2.webp",
-  // "rok-abu-sma-span": "/images/sma/Product Image 3.webp",
-  // "blus-sma-putih-lengan-panjang": "/images/sma/Product Image 4.webp",
-  // "setelan-sma-lengkap": "/images/sma/Product Image 5.webp",
-};
 
 type Avail = "ready" | "preorder";
 const AVAILABILITY: Record<string, Avail> = {
@@ -71,6 +57,16 @@ function matchesGender(p: Product, g: Set<GenderKey>) {
 }
 
 export default function SmaCategoryClient() {
+  const { products, ready } = useCatalog();
+  const smaProducts = useMemo(
+    () => products.filter((p) => p.categoryId === "sma"),
+    [products],
+  );
+  const sizeOptions = useMemo(
+    () => Array.from(new Set(smaProducts.flatMap((p) => p.sizes))).sort((a, b) => Number(a) - Number(b)),
+    [smaProducts],
+  );
+
   const [genders, setGenders] = useState<Set<GenderKey>>(new Set());
   const [sizes, setSizes] = useState<Set<string>>(new Set());
   const [min, setMin] = useState(PRICE_MIN);
@@ -81,7 +77,7 @@ export default function SmaCategoryClient() {
   const [showFilter, setShowFilter] = useState(false);
 
   const result = useMemo(() => {
-    const out = SMA_PRODUCTS.filter(
+    const out = smaProducts.filter(
       (p) =>
         matchesGender(p, genders) &&
         (!sizes.size || p.sizes.some((s) => sizes.has(s))) &&
@@ -94,7 +90,7 @@ export default function SmaCategoryClient() {
     else if (sort === "mahal") out.sort((a, b) => b.price - a.price);
     else out.sort((a, b) => b.order - a.order);
     return out;
-  }, [genders, sizes, avail, colors, min, max, sort]);
+  }, [smaProducts, genders, sizes, avail, colors, min, max, sort]);
 
   const priceChanged = min > PRICE_MIN || max < PRICE_MAX;
   const activeCount =
@@ -111,6 +107,10 @@ export default function SmaCategoryClient() {
 
   const availLabel = (a: Avail) => (a === "ready" ? "Ready stock" : "Pre-order");
 
+  if (products.length === 0 && !ready) {
+    return <div className="px-8 py-24 text-center text-sm">Memuat katalog...</div>;
+  }
+
   return (
     <div className="bg-[#f7f6f2]" style={{ ["--sma" as string]: GRAY }}>
       <div className="mx-auto max-w-[1280px] px-4 pb-16 md:px-8">
@@ -120,21 +120,21 @@ export default function SmaCategoryClient() {
           <span className="mx-1.5">/</span>
           <Link href="/kategori/semua" className="transition-colors hover:text-ink">Kategori</Link>
           <span className="mx-1.5">/</span>
-          <span className="text-ink">Seragam SMA</span>
+          <span className="text-ink">Seragam SMA / SMK</span>
         </nav>
 
         {/* Title + count */}
         <div className="mt-5 flex items-start justify-between gap-4">
           <h1 className="font-display text-3xl font-bold leading-tight text-ink md:text-[2.75rem]">
-            Seragam SMA (Putih Abu-abu)
+            Seragam SMA / SMK (Putih Abu-abu)
           </h1>
           <span className="shrink-0 whitespace-nowrap pt-2 text-sm text-neutral-500">
             {result.length} produk
           </span>
         </div>
         <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-neutral-600">
-          Koleksi seragam SMA putih abu-abu dengan potongan semi-slim untuk remaja. Kemeja, celana, rok dan setelan
-          lengkap. Bahan katun premium, jahitan rapi, ukuran lengkap untuk siswa SMA.
+          Koleksi seragam SMA / SMK putih abu-abu dengan potongan semi-slim untuk remaja. Kemeja, celana, rok dan setelan
+          lengkap. Bahan katun premium, jahitan rapi, ukuran lengkap untuk siswa SMA / SMK.
         </p>
 
         {/* Mobile filter toggle */}
@@ -184,14 +184,14 @@ export default function SmaCategoryClient() {
               <div className="flex flex-wrap gap-2">
                 <Link href="/kategori/sd" className={pillCls(false)}>SD</Link>
                 <Link href="/kategori/smp" className={pillCls(false)}>SMP</Link>
-                <span className={pillCls(true)}>SMA (16&ndash;18 tahun)</span>
+                <span className={pillCls(true)}>SMA / SMK (16&ndash;18 tahun)</span>
               </div>
             </FilterGroup>
 
             {/* Ukuran */}
             <FilterGroup title="Ukuran">
               <div className="flex flex-wrap gap-2">
-                {SIZE_OPTIONS.map((s) => {
+                {sizeOptions.map((s) => {
                   const on = sizes.has(s);
                   return (
                     <button
@@ -417,7 +417,8 @@ function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
 function SmaCard({ product }: { product: Product }) {
   const { wishlist, toggleWishlist, ready } = useStore();
   const wished = ready && wishlist.includes(product.slug);
-  const photo = PHOTO[product.slug];
+  // Foto utama dari database (produk.images).
+  const photo = primaryImage(product);
   const availability = availOf(product);
 
   return (

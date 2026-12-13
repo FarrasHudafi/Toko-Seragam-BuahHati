@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { invoiceUrl, type OrderDTO, type OrderStatus } from "@/lib/api";
-import { formatRupiah } from "@/lib/site";
+import { SITE, formatRupiah } from "@/lib/site";
 import { formatDateTime } from "@/lib/orderUi";
 import OrderStatusBadge from "@/components/OrderStatusBadge";
 import { CheckCircleIcon, CloseIcon, ExternalIcon, WhatsAppIcon } from "@/components/Icons";
@@ -16,7 +16,31 @@ function customerWaUrl(order: OrderDTO): string | null {
     : digits.startsWith("62")
       ? digits
       : `62${digits}`;
-  const text = `Halo ${order.nama}, kami dari Seragam Buah Hati terkait pesanan ${order.code} (total ${formatRupiah(order.total)}).`;
+
+  let text: string;
+  if (order.status === "CONFIRMED" && order.ongkir !== null) {
+    const ongkirLabel = order.ongkir === 0 ? "Gratis (Rp 0)" : formatRupiah(order.ongkir);
+    const lines = [
+      `Halo ${order.nama}, pesanan Anda di ${SITE.name} (${order.code}) sudah kami konfirmasi.`,
+      ``,
+      `Subtotal barang: ${formatRupiah(order.subtotal)}`,
+      `Ongkos kirim: ${ongkirLabel}`,
+      `Total pembayaran: ${formatRupiah(order.total)}`,
+    ];
+    if (order.noteAdmin.trim()) {
+      lines.push(``, `Catatan admin: ${order.noteAdmin.trim()}`);
+    }
+    lines.push(
+      ``,
+      `Silakan cek detail pesanan & unduh invoice terbaru di halaman Akun Saya. Mohon konfirmasi setelah melakukan pembayaran. Terima kasih.`,
+    );
+    text = lines.join("\n");
+  } else if (order.status === "PAID") {
+    text = `Halo ${order.nama}, pembayaran untuk pesanan ${order.code} di ${SITE.name} (${formatRupiah(order.total)}) sudah kami terima (LUNAS). Terima kasih!`;
+  } else {
+    text = `Halo ${order.nama}, kami dari ${SITE.name} terkait pesanan ${order.code} (subtotal ${formatRupiah(order.subtotal)}).`;
+  }
+
   return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
 }
 
@@ -35,21 +59,28 @@ export default function OrderInspector({
   onSave,
   onValidationError,
 }: OrderInspectorProps) {
-  const [ongkirInput, setOngkirInput] = useState(
-    order.ongkir !== null ? String(order.ongkir) : "",
-  );
+  const totalQty = order.items.reduce((sum, it) => sum + it.qty, 0);
+  const qualifiesFreeShipping = totalQty >= SITE.freeShippingMinQty;
+
+  const [ongkirInput, setOngkirInput] = useState(() => {
+    if (order.ongkir !== null) return String(order.ongkir);
+    if (order.status === "PENDING" && qualifiesFreeShipping) return "0";
+    return "";
+  });
   const [noteInput, setNoteInput] = useState(order.noteAdmin || "");
   const [confirmReject, setConfirmReject] = useState(false);
 
-  const totalQty = order.items.reduce((sum, it) => sum + it.qty, 0);
   const parsedPreviewOngkir = (() => {
     const raw = ongkirInput.trim();
-    if (!raw) return order.ongkir ?? 0;
+    if (!raw) return order.ongkir;
     const n = Number.parseInt(raw, 10);
-    return Number.isNaN(n) || n < 0 ? 0 : n;
+    return Number.isNaN(n) || n < 0 ? order.ongkir : n;
   })();
-  const previewTotal = order.subtotal + parsedPreviewOngkir;
+  const previewTotal = order.subtotal + (parsedPreviewOngkir ?? 0);
+  const hasUnsavedOngkir =
+    ongkirInput.trim() !== (order.ongkir !== null ? String(order.ongkir) : "");
   const waHref = customerWaUrl(order);
+  const canSendBillingWa = order.status === "CONFIRMED" && order.ongkir !== null && Boolean(waHref);
 
   function parseOngkir(): number | null | "invalid" {
     const raw = ongkirInput.trim();
@@ -60,7 +91,12 @@ export default function OrderInspector({
   }
 
   function submitUpdate(
-    options: { status?: OrderStatus; includeOngkir?: boolean; note?: string },
+    options: {
+      status?: OrderStatus;
+      includeOngkir?: boolean;
+      requireOngkir?: boolean;
+      note?: string;
+    },
     successMsg: string,
   ) {
     const patch: SaveOrderPatch = {};
@@ -70,6 +106,12 @@ export default function OrderInspector({
       const parsed = parseOngkir();
       if (parsed === "invalid") {
         onValidationError(`Nominal ongkir untuk ${order.code} tidak valid.`);
+        return;
+      }
+      if (options.requireOngkir && parsed === null) {
+        onValidationError(
+          `Isi nominal ongkir terlebih dahulu untuk ${order.code} (klik "Gratis" jika Rp 0).`,
+        );
         return;
       }
       patch.ongkir = parsed ?? (options.status === "PAID" ? 0 : null);
@@ -125,7 +167,8 @@ export default function OrderInspector({
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-2xs transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
               >
-                <WhatsAppIcon className="h-3.5 w-3.5" /> Hubungi WA
+                <WhatsAppIcon className="h-3.5 w-3.5" />{" "}
+                {canSendBillingWa ? "Kirim Tagihan WA" : "Hubungi WA"}
               </a>
             )}
           </div>
@@ -187,11 +230,15 @@ export default function OrderInspector({
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
               <span>Ongkos kirim</span>
               <span className="font-medium tabular-nums text-slate-800 dark:text-slate-200">
-                {parsedPreviewOngkir > 0 ? formatRupiah(parsedPreviewOngkir) : "Rp 0"}
+                {parsedPreviewOngkir === null
+                  ? "Menunggu konfirmasi"
+                  : parsedPreviewOngkir === 0
+                    ? "Gratis (Rp 0)"
+                    : formatRupiah(parsedPreviewOngkir)}
               </span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900 dark:border-slate-700 dark:text-white">
-              <span>Total akhir</span>
+              <span>{parsedPreviewOngkir === null ? "Subtotal sementara" : "Total akhir"}</span>
               <span className="tabular-nums text-indigo-700 dark:text-indigo-400">
                 {formatRupiah(previewTotal)}
               </span>
@@ -226,6 +273,11 @@ export default function OrderInspector({
                   </button>
                 )}
               </div>
+              {qualifiesFreeShipping && order.status === "PENDING" && (
+                <span className="mt-1 block text-[11px] font-normal text-emerald-700 dark:text-emerald-400">
+                  Pesanan ≥ {SITE.freeShippingMinQty} pcs memenuhi gratis ongkir (otomatis Rp 0).
+                </span>
+              )}
             </label>
 
             <div className="flex flex-col justify-end text-xs">
@@ -267,8 +319,8 @@ export default function OrderInspector({
                   disabled={saving}
                   onClick={() =>
                     submitUpdate(
-                      { status: "CONFIRMED", includeOngkir: true },
-                      `Pesanan ${order.code} dikonfirmasi.`,
+                      { status: "CONFIRMED", includeOngkir: true, requireOngkir: true },
+                      `Pesanan ${order.code} dikonfirmasi dengan ongkir.`,
                     )
                   }
                   className="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white shadow-xs shadow-indigo-600/20 transition-colors hover:bg-indigo-700 disabled:opacity-40 dark:bg-indigo-500 dark:hover:bg-indigo-600"
@@ -355,7 +407,7 @@ export default function OrderInspector({
                   disabled={saving}
                   onClick={() =>
                     submitUpdate(
-                      { includeOngkir: true },
+                      { includeOngkir: true, requireOngkir: true },
                       `Ongkir & catatan ${order.code} disimpan.`,
                     )
                   }
@@ -364,6 +416,28 @@ export default function OrderInspector({
                   Simpan Ongkir / Catatan
                 </button>
               </div>
+              {canSendBillingWa && waHref && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs text-emerald-900 dark:text-emerald-200">
+                      <p className="font-semibold">Ongkir & total siap dikirim ke pembeli</p>
+                      <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
+                        {hasUnsavedOngkir
+                          ? "Simpan perubahan ongkir terlebih dahulu sebelum mengirim WA."
+                          : "Kirim rincian subtotal, ongkir, dan total akhir via WhatsApp."}
+                      </p>
+                    </div>
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
+                    >
+                      <WhatsAppIcon className="h-3.5 w-3.5" /> Kirim Tagihan ke WA
+                    </a>
+                  </div>
+                </div>
+              )}
               {!confirmReject ? (
                 <button
                   type="button"

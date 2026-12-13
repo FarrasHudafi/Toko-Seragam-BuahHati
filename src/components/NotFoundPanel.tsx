@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { WhatsAppIcon } from "@/components/Icons";
-import { CATEGORIES } from "@/data/catalog";
+import { NAV_FALLBACK_CATEGORIES } from "@/data/catalog";
 import { waLink } from "@/lib/site";
 
 // Tautan kategori cepat — pola href sama dengan Header: /kategori/[id].
-const QUICK_CATEGORIES = CATEGORIES.filter((c) =>
+// Panel ini komponen server (dipakai juga di root not-found.tsx di luar
+// provider), jadi memakai fallback statis; database tetap sumber kebenaran
+// untuk halaman kategori lainnya.
+const QUICK_CATEGORIES = NAV_FALLBACK_CATEGORIES.filter((c) =>
   ["sd", "smp", "sma", "pramuka"].includes(c.id),
 );
 

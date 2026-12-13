@@ -31,7 +31,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { href: "/admin", label: "Overview", icon: GridIcon, exact: true },
   { href: "/admin/pesanan", label: "Pesanan", icon: ListIcon },
-  { href: "#", label: "Produk", icon: TagIcon, soon: true },
+  { href: "/admin/produk", label: "Produk", icon: TagIcon },
   { href: "#", label: "Pelanggan", icon: UserIcon, soon: true },
   { href: "#", label: "Pengaturan", icon: SettingsIcon, soon: true },
 ];
@@ -46,6 +46,12 @@ function pageMeta(pathname: string): { title: string; subtitle: string } {
     return {
       title: "Manajemen Pesanan",
       subtitle: "Pantau transaksi masuk, atur ongkos kirim, dan perbarui status pesanan",
+    };
+  }
+  if (pathname.startsWith("/admin/produk")) {
+    return {
+      title: "Manajemen Produk",
+      subtitle: "Kelola katalog: tambah, ubah, hapus produk serta unggah dan urut gambar",
     };
   }
   return {

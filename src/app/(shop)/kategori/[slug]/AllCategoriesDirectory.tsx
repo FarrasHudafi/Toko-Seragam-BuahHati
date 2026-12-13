@@ -1,7 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronRight } from "@/components/Icons";
 import UniformSetArt, { type UniformJenjang } from "@/components/UniformSetArt";
-import { PRODUCTS } from "@/data/catalog";
+import { useCatalog } from "@/context/CatalogContext";
 
 interface JenjangCard {
   id: UniformJenjang;
@@ -12,7 +14,7 @@ interface JenjangCard {
 
 /**
  * Halaman direktori /kategori/semua: pilihan 4 jenjang utama sekolah.
- * Komponen server murni (tanpa useSearchParams) sehingga bebas blank-first-load.
+ * Jumlah produk per kategori diambil dari katalog (database) lewat context.
  */
 const MAIN_JENJANG: JenjangCard[] = [
   {
@@ -35,15 +37,16 @@ const MAIN_JENJANG: JenjangCard[] = [
   },
   {
     id: "pramuka",
-    badge: "PRAMUKA",
+    badge: "PRAMUKA+",
     badgeBg: "#78350f",
-    title: "SERAGAM PRAMUKA",
+    title: "PRAMUKA, OLAHRAGA & BATIK",
   },
 ];
 
-const countFor = (id: UniformJenjang) => PRODUCTS.filter((p) => p.categoryId === id).length;
-
 export default function AllCategoriesDirectory() {
+  const { products } = useCatalog();
+  const countFor = (id: UniformJenjang) => products.filter((p) => p.categoryId === id).length;
+
   return (
     <div data-cc-animate="" className="mx-auto max-w-[1280px] px-4 pb-16 md:px-8">
       {/* Breadcrumb */}

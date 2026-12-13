@@ -4,16 +4,23 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CloseIcon, SearchIcon } from "./Icons";
 import ProductImage from "./ProductImage";
-import { CATEGORIES, searchProducts } from "@/data/catalog";
+import { NAV_FALLBACK_CATEGORIES, searchProducts } from "@/data/catalog";
 import { formatRupiah } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
+import { useCatalog } from "@/context/CatalogContext";
 
 export default function SearchPanel() {
   const { searchOpen, setSearchOpen } = useStore();
+  const { categories, products } = useCatalog();
   const [q, setQ] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
-  const results = useMemo(() => searchProducts(q).slice(0, 6), [q]);
-  const total = useMemo(() => searchProducts(q).length, [q]);
+  const matches = useMemo(
+    () => searchProducts(q, products, categories),
+    [q, products, categories],
+  );
+  const results = useMemo(() => matches.slice(0, 6), [matches]);
+  const total = matches.length;
+  const popularCats = categories.length > 0 ? categories : NAV_FALLBACK_CATEGORIES;
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -63,7 +70,7 @@ export default function SearchPanel() {
             <div>
               <p className="mb-3 text-xs font-bold uppercase text-ink">Pencarian populer</p>
               <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((c) => (
+                {popularCats.map((c) => (
                   <Link key={c.id} href={`/kategori/${c.id}`} tabIndex={searchOpen ? 0 : -1} onClick={close} className="hp-opt-label border border-neutral-300 px-4 py-2 text-sm text-ink transition-colors duration-500 hover:border-ink">{c.name}</Link>
                 ))}
               </div>

@@ -44,12 +44,12 @@ export default function Footer() {
             </li>
             <li>
               <Link href="/kategori/sma" className="hover:text-ink">
-                SMA
+                SMA / SMK
               </Link>
             </li>
             <li>
               <Link href="/kategori/pramuka" className="hover:text-ink">
-                Pramuka
+                Pramuka, Olahraga &amp; Batik
               </Link>
             </li>
           </ul>

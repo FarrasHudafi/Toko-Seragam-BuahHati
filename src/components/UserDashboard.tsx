@@ -40,19 +40,30 @@ function buildCustomerWaHref(order: OrderDTO): string {
     )
     .join("\n\n");
 
+  const costLines =
+    order.ongkir === null
+      ? [`Subtotal ${totalQty} pcs: Rp ${order.subtotal.toLocaleString("id-ID")} (belum termasuk ongkir)`]
+      : [
+          `Subtotal (${totalQty} pcs): Rp ${order.subtotal.toLocaleString("id-ID")}`,
+          `Ongkos kirim: ${order.ongkir === 0 ? "Gratis" : `Rp ${order.ongkir.toLocaleString("id-ID")}`}`,
+          `Total pembayaran: Rp ${order.total.toLocaleString("id-ID")}`,
+        ];
+
   const msg = [
     `Halo Seragam Buah Hati, saya ${order.nama}.`,
     `Kode pesanan: ${order.code}`,
     ``,
     itemsBlock,
     ``,
-    `Total ${totalQty} pcs: Rp ${order.total.toLocaleString("id-ID")}`,
+    ...costLines,
     ``,
     `Nama : ${order.nama}`,
     `No. HP : ${order.telepon || "(belum diisi)"}`,
     `Alamat : ${order.alamat || "(belum diisi)"}`,
     ``,
-    `Mohon info rekening / cara pembayaran. Terima kasih.`,
+    order.ongkir === null
+      ? `Mohon konfirmasi ongkir dan info rekening / cara pembayaran. Terima kasih.`
+      : `Mohon info rekening / konfirmasi pembayaran. Terima kasih.`,
   ].join("\n");
 
   return waLink(msg);
@@ -68,7 +79,7 @@ function initialsOf(name?: string | null): string {
 
 const PROGRESS_STEPS = [
   { key: "PENDING", label: "Pesanan Dibuat" },
-  { key: "CONFIRMED", label: "Stok Dikonfirmasi" },
+  { key: "CONFIRMED", label: "Stok & Ongkir Siap" },
   { key: "PAID", label: "Lunas" },
 ] as const;
 
@@ -166,6 +177,34 @@ function UserOrderInspector({
       <div className="space-y-5 p-5">
         <OrderProgress status={order.status} />
 
+        {order.status === "CONFIRMED" && order.ongkir !== null && (
+          <div
+            role="status"
+            className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs text-indigo-950"
+          >
+            <p className="font-bold">Ongkos kirim telah dikonfirmasi admin</p>
+            <p className="mt-1 leading-relaxed text-indigo-900">
+              Ongkir ditetapkan{" "}
+              <span className="font-semibold">
+                {order.ongkir === 0 ? "Gratis (Rp 0)" : formatRupiah(order.ongkir)}
+              </span>
+              . Total pembayaran Anda menjadi{" "}
+              <span className="font-bold">{formatRupiah(order.total)}</span> (invoice PDF sudah
+              otomatis terupdate). Silakan lakukan pembayaran dan konfirmasi lewat WhatsApp.
+            </p>
+          </div>
+        )}
+
+        {order.status === "PENDING" && order.ongkir === null && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+            <p className="font-bold">Menunggu konfirmasi stok &amp; ongkir</p>
+            <p className="mt-1 leading-relaxed text-amber-900">
+              Admin akan menghitung ongkos kirim berdasarkan alamat Anda. Total di bawah masih
+              berupa subtotal barang.
+            </p>
+          </div>
+        )}
+
         {order.noteAdmin && (
           <div className="rounded-xl border-l-4 border-brand bg-soft px-4 py-3 text-xs">
             <p className="font-bold text-ink">Catatan dari toko</p>
@@ -216,9 +255,14 @@ function UserOrderInspector({
               </span>
             </div>
             <div className="flex justify-between border-t border-neutral-200 pt-1.5 text-sm font-bold text-ink">
-              <span>Total</span>
+              <span>{order.ongkir === null ? "Subtotal sementara" : "Total tagihan"}</span>
               <span className="tabular-nums">{formatRupiah(order.total)}</span>
             </div>
+            {order.ongkir === null && (
+              <p className="text-[11px] text-muted">
+                *Belum termasuk ongkos kirim (menunggu konfirmasi admin).
+              </p>
+            )}
           </div>
         </div>
 
@@ -313,8 +357,8 @@ export default function UserDashboard() {
     };
   }, []);
 
-  const handleRefresh = useCallback(async () => {
-    setRefreshing(true);
+  const handleRefresh = useCallback(async (silent = false) => {
+    if (!silent) setRefreshing(true);
     setError(null);
     try {
       const list = await myOrders();
@@ -323,11 +367,38 @@ export default function UserDashboard() {
         prev && list.some((o) => o.id === prev) ? prev : (list[0]?.id ?? null),
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Gagal memuat daftar pesanan.");
+      if (!silent) {
+        setError(err instanceof ApiError ? err.message : "Gagal memuat daftar pesanan.");
+      }
     } finally {
-      setRefreshing(false);
+      if (!silent) setRefreshing(false);
     }
   }, []);
+
+  // Auto-refresh ringan agar pembaruan ongkir & status dari admin cepat terlihat
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void handleRefresh(true);
+      }
+    }, 25_000);
+
+    const onFocus = () => {
+      if (document.visibilityState === "visible") {
+        void handleRefresh(true);
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [handleRefresh]);
+
+  const confirmedWithOngkir = useMemo(
+    () => (orders ?? []).filter((o) => o.status === "CONFIRMED" && o.ongkir !== null),
+    [orders],
+  );
 
   const counts = useMemo(() => {
     const base = {
@@ -410,7 +481,7 @@ export default function UserDashboard() {
           <button
             type="button"
             disabled={busy}
-            onClick={handleRefresh}
+            onClick={() => void handleRefresh(false)}
             className="inline-flex items-center gap-2 rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-soft disabled:opacity-50"
           >
             <RefreshIcon className={`h-4 w-4 ${busy ? "motion-safe:animate-spin" : ""}`} />
@@ -440,6 +511,35 @@ export default function UserDashboard() {
           <span>{error}</span>
           <button type="button" onClick={() => setError(null)} aria-label="Tutup error" className="ml-4 rounded-full p-1 text-rose-700 hover:text-rose-950">
             <CloseIcon className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {confirmedWithOngkir.length > 0 && (
+        <div
+          role="status"
+          className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3.5 text-sm text-indigo-950"
+        >
+          <div>
+            <p className="font-bold">
+              {confirmedWithOngkir.length === 1
+                ? `Ongkir pesanan ${confirmedWithOngkir[0].code} sudah dikonfirmasi admin`
+                : `Ada ${confirmedWithOngkir.length} pesanan yang ongkirnya sudah dikonfirmasi admin`}
+            </p>
+            <p className="mt-0.5 text-xs text-indigo-900">
+              Total tagihan dan invoice PDF sudah diperbarui. Silakan cek rincian dan lanjutkan
+              pembayaran.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setStatusFilter("CONFIRMED");
+              setSelectedId(confirmedWithOngkir[0].id);
+            }}
+            className="rounded-full bg-indigo-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-800"
+          >
+            Lihat Tagihan
           </button>
         </div>
       )}
@@ -659,6 +759,12 @@ export default function UserDashboard() {
                           <p className="mt-0.5 text-xs text-muted">
                             {totalQty} pcs · {o.nama}
                           </p>
+                          {o.status === "CONFIRMED" && o.ongkir !== null && (
+                            <p className="mt-1 inline-block rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700">
+                              Ongkir: {o.ongkir === 0 ? "Gratis" : formatRupiah(o.ongkir)} · Siap
+                              dibayar
+                            </p>
+                          )}
                         </div>
 
                         <div className="flex flex-col items-end gap-1.5">
@@ -666,6 +772,9 @@ export default function UserDashboard() {
                           <p className="text-sm font-bold tabular-nums text-ink">
                             {formatRupiah(o.total)}
                           </p>
+                          {o.ongkir === null && o.status === "PENDING" && (
+                            <span className="text-[11px] text-muted">belum termasuk ongkir</span>
+                          )}
                         </div>
                       </div>
                     </button>
