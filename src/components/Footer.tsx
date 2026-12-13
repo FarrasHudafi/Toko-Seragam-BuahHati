@@ -11,10 +11,11 @@ export default function Footer() {
         <div>
           {/* Logo utama toko, sama dengan navbar */}
           <Image
-            src="/images/logo-buah.png"
+            src="/images/logo-buah-hati.svg"
             alt="Seragam Buah Hati"
             width={1800}
             height={503}
+            unoptimized
             className="h-10 w-auto"
           />
           <h3 className="mt-4 font-display text-2xl font-black leading-tight text-ink">

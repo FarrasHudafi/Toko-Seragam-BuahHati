@@ -82,10 +82,11 @@ function SidebarContent({
           className="block rounded-xl bg-slate-50/80 px-3 py-3 ring-1 ring-slate-200/70 transition-colors hover:bg-slate-100/80 dark:bg-white/95 dark:ring-white/20 dark:hover:bg-white"
         >
           <Image
-            src="/images/logo-buah.png"
+            src="/images/logo-buah-hati.svg"
             alt="Seragam Buah Hati"
             width={1800}
             height={503}
+            unoptimized
             className="mx-auto h-8 w-auto"
             priority
           />

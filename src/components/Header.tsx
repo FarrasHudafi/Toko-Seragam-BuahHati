@@ -66,10 +66,11 @@ export default function Header() {
             >
               {/* Logo lebar (1800x503) menggantikan kotak "SB" + teks merek */}
               <Image
-                src="/images/logo-buah.png"
+                src="/images/logo-buah-hati.svg"
                 alt=""
                 width={1800}
                 height={503}
+                unoptimized
                 loading="eager"
                 fetchPriority="high"
                 className="h-9 w-auto md:h-10"
