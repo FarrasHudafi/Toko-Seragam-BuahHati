@@ -527,10 +527,29 @@ body {
   height: 30px;
 }
 
+/* Entrance halaman 404 — animasi mount CSS-only (BUKAN scroll-triggered), sehingga
+   aman dipakai di luar layout (shop) tempat ScrollEffects tidak berjalan.
+   Dipakai NotFoundPanel.tsx dengan animationDelay bertahap (inline). */
+@keyframes nf-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.nf-rise {
+  animation: nf-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Float halus hero 404 (grafis SVG) — gerakan terus-menerus yang lembut */
+@keyframes nf-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+.nf-bob {
+  animation: nf-bob 4s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   [data-cc-animate] { opacity: 1 !important; animation: none !important; }
-  .drawer-in, .fade-in, .hp-slide-timer { animation: none !important; }
+  .drawer-in, .fade-in, .hp-slide-timer, .nf-rise, .nf-bob { animation: none !important; }
   * { transition-duration: 0.01ms !important; }
   .title-line { transform: none !important; transition: none !important; }
   .sticky-card { position: static !important; }
