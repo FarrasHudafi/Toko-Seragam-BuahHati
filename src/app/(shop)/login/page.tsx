@@ -1,10 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import PageShell from "@/components/PageShell";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api";
+import { safeRedirectTarget } from "@/lib/safeRedirect";
+
+/** Success note shown when arriving from the register page (?registered=1).
+ * useSearchParams must sit inside a Suspense boundary (see the form below). */
+function RegisteredBanner() {
+  const sp = useSearchParams();
+  if (sp.get("registered") !== "1") return null;
+  return (
+    <div className="bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">
+      Pendaftaran berhasil! Silakan login dengan akun Anda.
+    </div>
+  );
+}
 
 export default function LoginPage() {
   const { login, user: loggedInUser } = useAuth();
@@ -30,9 +44,9 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      // Redirect to ?next= if present, else /akun
+      // Redirect to ?next= if present (same-origin only), else /akun
       const next = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
-      window.location.href = next || "/akun";
+      window.location.href = safeRedirectTarget(next);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Gagal login. Silakan coba lagi.");
     } finally {
@@ -43,6 +57,9 @@ export default function LoginPage() {
   return (
     <PageShell title="Login" narrow intro="Masuk ke akun untuk melihat riwayat pesanan dan download invoice.">
       <form onSubmit={handleSubmit} className="space-y-4 border-t border-neutral-200 pt-6">
+        <Suspense fallback={null}>
+          <RegisteredBanner />
+        </Suspense>
         {error && (
           <div className="bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
         )}
