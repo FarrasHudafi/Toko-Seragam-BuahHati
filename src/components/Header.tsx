@@ -37,6 +37,13 @@ export default function Header() {
   const [mobile, setMobile] = useState(false);
   const [mobileSub, setMobileSub] = useState(false);
 
+  // Item "Dashboard" hanya dirender untuk admin yang sesi tervalidasi —
+  // user biasa dan pengunjung tidak melihatnya sama sekali.
+  const navItems =
+    authReady && user?.isAdmin
+      ? [...NAV, { label: "Dashboard", href: "/admin" }]
+      : NAV;
+
   return (
     <>
       {/* Navbar langsung di puncak halaman (bar pengumuman dihapus) */}
@@ -74,7 +81,7 @@ export default function Header() {
             aria-label="Menu utama"
             className="hidden items-center gap-6 md:flex"
           >
-            {NAV.map((item) =>
+            {navItems.map((item) =>
               item.mega ? (
                 <div key={item.label} className="group static">
                   <button
@@ -223,7 +230,7 @@ export default function Header() {
           <nav
             className={`hp-drawer-content flex-1 overflow-y-auto px-5 py-2 text-ink transition-opacity duration-600 ${mobile ? "opacity-100" : "opacity-0"}`}
           >
-            {NAV.map((item) =>
+            {navItems.map((item) =>
               item.mega ? (
                 <div key={item.label} className="border-b border-neutral-100">
                   <button

@@ -8,7 +8,7 @@ interface AuthValue {
   ready: boolean; // true once initial session validation completes
   user: User | null;
   login: (email: string, password: string) => Promise<User>;
-  register: (name: string, email: string, password: string) => Promise<User>;
+  register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -38,10 +38,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   }, []);
 
-  const register = useCallback(async (name: string, email: string, password: string): Promise<User> => {
-    const res = await api.registerUser(name.trim(), email.trim().toLowerCase(), password);
-    setUser(res.user);
-    return res.user;
+  // No auto-login after register: starting a session here would reveal whether
+  // the e-mail was already registered (enumeration side channel via Set-Cookie).
+  const register = useCallback(async (name: string, email: string, password: string): Promise<void> => {
+    await api.registerUser(name.trim(), email.trim().toLowerCase(), password);
   }, []);
 
   const logout = useCallback(async () => {

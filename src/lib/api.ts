@@ -146,8 +146,10 @@ export class ApiError extends Error {
 
 /* ── Auth ───────────────────────────────────────────────────────────── */
 
-export async function registerUser(name: string, email: string, password: string): Promise<{ user: User }> {
-  return _request<{ user: User }>("/api/auth/register", {
+/** Anti-enumeration: the server returns the same generic message whether or not
+ * the e-mail was already registered, and never starts a session. */
+export async function registerUser(name: string, email: string, password: string): Promise<{ message: string }> {
+  return _request<{ message: string }>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify({ name, email, password }),
   });

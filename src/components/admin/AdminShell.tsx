@@ -196,9 +196,13 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Guard: not logged in → send to login with return path.
+  // Logged in but not admin → send back to the customer account page.
   useEffect(() => {
-    if (ready && !user) {
+    if (!ready) return;
+    if (!user) {
       router.replace("/login?next=/admin");
+    } else if (!user.isAdmin) {
+      router.replace("/akun");
     }
   }, [ready, user, router]);
 
@@ -214,7 +218,9 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     isDark ? "admin-dark" : ""
   }`;
 
-  if (!ready || !user) {
+  // Loading state: session not validated yet, or a redirect is in flight
+  // (not logged in → /login, non-admin → /akun — handled by the guard above).
+  if (!ready || !user || !user.isAdmin) {
     return (
       <div className={`${shellClass} flex items-center justify-center`}>
         <div className="flex items-center gap-3 rounded-2xl border border-admin-line bg-white px-5 py-3.5 shadow-sm dark:bg-slate-900">
@@ -222,35 +228,6 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
           <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
             Memeriksa sesi admin...
           </p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!user.isAdmin) {
-    return (
-      <div className={`${shellClass} flex items-center justify-center px-4`}>
-        <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm dark:border-rose-500/30 dark:bg-slate-900">
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Akses Ditolak</h1>
-          <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-            Halaman ini hanya tersedia untuk akun dengan peran Admin. Anda masuk sebagai{" "}
-            <span className="font-semibold text-slate-900 dark:text-slate-100">{user.email}</span>{" "}
-            (Pelanggan).
-          </p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/akun"
-              className="rounded-xl bg-indigo-600 px-6 py-2.5 text-xs font-semibold uppercase tracking-wide text-white shadow-sm transition-colors hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
-            >
-              Ke Halaman Akun
-            </Link>
-            <Link
-              href="/"
-              className="rounded-xl border border-slate-200 bg-white px-6 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-            >
-              Kembali ke Beranda
-            </Link>
-          </div>
         </div>
       </div>
     );
