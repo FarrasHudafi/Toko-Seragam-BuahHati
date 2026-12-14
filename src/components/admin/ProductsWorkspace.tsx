@@ -298,7 +298,7 @@ function ProductForm({
               >
                 <option value="">— pilih kategori —</option>
                 {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
+                  <option key={c.id} value={c.id}>{c.label}</option>
                 ))}
               </select>
             </Field>
