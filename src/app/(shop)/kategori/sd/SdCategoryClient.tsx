@@ -11,14 +11,6 @@ import { useCatalog } from "@/context/CatalogContext";
 /* Deep forest green theme used across this SD category page. */
 const GREEN = "#1f4a3b";
 
-const COLOR_OPTIONS = [
-  { name: "Putih", hex: "#ffffff" },
-  { name: "Merah", hex: "#c1121f" },
-];
-
-const PRICE_MIN = 50000;
-const PRICE_MAX = 200000;
-
 type Avail = "ready" | "preorder";
 const AVAILABILITY: Record<string, Avail> = {
   "kemeja-sd-putih-lengan-pendek": "ready",
@@ -70,10 +62,7 @@ export default function SdCategoryClient() {
 
   const [genders, setGenders] = useState<Set<GenderKey>>(new Set());
   const [sizes, setSizes] = useState<Set<string>>(new Set());
-  const [min, setMin] = useState(PRICE_MIN);
-  const [max, setMax] = useState(PRICE_MAX);
   const [avail, setAvail] = useState<Set<Avail>>(new Set());
-  const [colors, setColors] = useState<Set<string>>(new Set());
   const [sort, setSort] = useState<Sort>("baru");
   const [showFilter, setShowFilter] = useState(false);
 
@@ -82,28 +71,20 @@ export default function SdCategoryClient() {
       (p) =>
         matchesGender(p, genders) &&
         (!sizes.size || p.sizes.some((s) => sizes.has(s))) &&
-        (!avail.size || avail.has(availOf(p))) &&
-        (!colors.size || [...colors].some((c) => p.colors.some((pc) => pc.name.toLowerCase().includes(c.toLowerCase())))) &&
-        p.price >= min &&
-        p.price <= max,
+        (!avail.size || avail.has(availOf(p))),
     );
     if (sort === "murah") out.sort((a, b) => a.price - b.price);
     else if (sort === "mahal") out.sort((a, b) => b.price - a.price);
     else out.sort((a, b) => b.order - a.order);
     return out;
-  }, [sdProducts, genders, sizes, avail, colors, min, max, sort]);
+  }, [sdProducts, genders, sizes, avail, sort]);
 
-  const priceChanged = min > PRICE_MIN || max < PRICE_MAX;
-  const activeCount =
-    genders.size + sizes.size + avail.size + colors.size + (priceChanged ? 1 : 0);
+  const activeCount = genders.size + sizes.size + avail.size;
 
   const reset = () => {
     setGenders(new Set());
     setSizes(new Set());
     setAvail(new Set());
-    setColors(new Set());
-    setMin(PRICE_MIN);
-    setMax(PRICE_MAX);
   };
 
   const availLabel = (a: Avail) => (a === "ready" ? "Ready stock" : "Pre-order");
@@ -209,48 +190,8 @@ export default function SdCategoryClient() {
               </div>
             </FilterGroup>
 
-            {/* Rentang harga */}
-            <FilterGroup title="Rentang harga">
-              <div className="flex justify-between text-xs text-neutral-500">
-                <span>{formatRupiah(PRICE_MIN)}</span>
-                <span>{formatRupiah(PRICE_MAX)}</span>
-              </div>
-              <div className="dual-range sd mt-2">
-                <div className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-neutral-200" />
-                <div
-                  className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full bg-[var(--sd)]"
-                  style={{
-                    left: `${((min - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100}%`,
-                    right: `${100 - ((max - PRICE_MIN) / (PRICE_MAX - PRICE_MIN)) * 100}%`,
-                  }}
-                />
-                <input
-                  type="range"
-                  aria-label="Harga minimum"
-                  min={PRICE_MIN}
-                  max={PRICE_MAX}
-                  step={5000}
-                  value={min}
-                  onChange={(e) => setMin(Math.min(Number(e.target.value), max - 5000))}
-                />
-                <input
-                  type="range"
-                  aria-label="Harga maksimum"
-                  min={PRICE_MIN}
-                  max={PRICE_MAX}
-                  step={5000}
-                  value={max}
-                  onChange={(e) => setMax(Math.max(Number(e.target.value), min + 5000))}
-                />
-              </div>
-              <div className="mt-3 flex justify-between text-sm font-medium text-ink">
-                <span>{formatRupiah(min)}</span>
-                <span>{formatRupiah(max)}</span>
-              </div>
-            </FilterGroup>
-
             {/* Ketersediaan */}
-            <FilterGroup title="Ketersediaan">
+            <FilterGroup title="Ketersediaan" last>
               <div className="flex flex-wrap gap-2">
                 {(["ready", "preorder"] as Avail[]).map((a) => {
                   const on = avail.has(a);
@@ -263,32 +204,6 @@ export default function SdCategoryClient() {
                       className={pillCls(on)}
                     >
                       {availLabel(a)}
-                    </button>
-                  );
-                })}
-              </div>
-            </FilterGroup>
-
-            {/* Warna */}
-            <FilterGroup title="Warna" last>
-              <div className="flex flex-wrap gap-4">
-                {COLOR_OPTIONS.map((c) => {
-                  const on = colors.has(c.name);
-                  return (
-                    <button
-                      key={c.name}
-                      type="button"
-                      aria-pressed={on}
-                      aria-label={c.name}
-                      onClick={() => setColors(toggle(colors, c.name))}
-                      className="flex flex-col items-center gap-1.5"
-                    >
-                      <span
-                        className={`grid h-9 w-9 place-items-center rounded-full border transition-shadow ${on ? "border-[var(--sd)] ring-2 ring-[var(--sd)] ring-offset-2" : "border-neutral-300"}`}
-                      >
-                        <span className="h-7 w-7 rounded-full border border-black/10" style={{ background: c.hex }} />
-                      </span>
-                      <span className={`text-xs ${on ? "font-medium text-ink" : "text-neutral-500"}`}>{c.name}</span>
                     </button>
                   );
                 })}
@@ -307,15 +222,9 @@ export default function SdCategoryClient() {
                 {[...sizes].map((s) => (
                   <Chip key={s} label={`Ukuran ${s}`} onRemove={() => setSizes(toggle(sizes, s))} />
                 ))}
-                {[...colors].map((c) => (
-                  <Chip key={c} label={c} onRemove={() => setColors(toggle(colors, c))} />
-                ))}
                 {[...avail].map((a) => (
                   <Chip key={a} label={availLabel(a)} onRemove={() => setAvail(toggle(avail, a))} />
                 ))}
-                {priceChanged && (
-                  <Chip label={`${formatRupiah(min)} - ${formatRupiah(max)}`} onRemove={() => { setMin(PRICE_MIN); setMax(PRICE_MAX); }} />
-                )}
                 {activeCount === 0 && (
                   <span className="text-sm text-neutral-400">Belum ada filter yang dipilih.</span>
                 )}
