@@ -14,6 +14,7 @@ Tugas akhir PPPL — webstore online untuk seragam sekolah. Toko Seragam Buah Ha
 - 👕 **Detail produk** dengan varian ukuran dan ilustrasi set seragam
 - 📏 **Panduan ukuran** untuk membantu memilih ukuran yang pas
 - 🛒 **Keranjang belanja** & ❤️ **Wishlist**
+- 🧾 **Checkout dalam aplikasi**: kode pesanan, invoice PDF, dan konfirmasi via WhatsApp
 - 🔐 **Autentikasi**: login, register, dan halaman akun (dashboard pengguna & admin)
 - 📦 **Lacak pesanan** dengan badge status pesanan
 - 📖 **Informasi artikel**, halaman tentang kami, dan kontak
@@ -57,24 +58,33 @@ npm start
 
 ```
 src/
-├── app/                  # Halaman & route (App Router)
-│   ├── admin/            # Dashboard admin
-│   ├── akun/             # Dashboard pengguna
-│   ├── api/[...path]/    # Proxy API ke backend
-│   ├── kategori/         # Kategori seragam (sd, smp, sma, pramuka)
-│   ├── produk/[slug]     # Detail produk
-│   ├── keranjang/        # Keranjang belanja
-│   ├── wishlist/         # Wishlist
-│   ├── login/            # Halaman login
-│   ├── register/         # Halaman register
-│   ├── panduan-ukuran/   # Panduan ukuran
-│   ├── informasi/[slug]  # Artikel informasi
-│   ├── tentang-kami/     # Tentang kami
-│   └── kontak/           # Kontak
-├── components/           # Komponen UI (Header, dashboard, badge, dll.)
-├── context/              # React context (AuthContext)
-├── data/                 # Data statis
-└── lib/                  # API client & utilitas
+├── app/                     # Halaman & route (App Router)
+│   ├── (shop)/              # Route group storefront — chrome toko di layout.tsx
+│   │   ├── page.tsx         # Beranda
+│   │   ├── kategori/        # Kategori seragam (sd, smp, sma, pramuka, [slug])
+│   │   ├── produk/[slug]/   # Detail produk
+│   │   ├── keranjang/       # Keranjang & checkout
+│   │   ├── wishlist/        # Wishlist
+│   │   ├── akun/            # Dashboard pengguna
+│   │   ├── login/           # Halaman login
+│   │   ├── register/        # Halaman register
+│   │   ├── panduan-ukuran/  # Panduan ukuran
+│   │   ├── informasi/[slug] # Artikel informasi
+│   │   ├── tentang-kami/    # Tentang kami
+│   │   └── kontak/          # Kontak
+│   ├── admin/               # Dashboard admin — shell sendiri, tanpa chrome toko
+│   │   ├── page.tsx         # Overview
+│   │   ├── produk/          # Kelola produk
+│   │   └── pesanan/         # Kelola pesanan
+│   ├── api/[...path]/       # Proxy API same-origin ke backend
+│   ├── layout.tsx           # Root layout: font, metadata, providers
+│   └── globals.css          # Token warna & tema (termasuk palet admin)
+├── components/              # Komponen UI (Header, Footer, CartDrawer, dll.)
+│   ├── admin/               # AdminShell, ProductsWorkspace, OrdersWorkspace, dll.
+│   └── motion/              # Sistem motion (Lenis, parallax, mask reveal, sticky stack, dll.)
+├── context/                 # AuthContext, StoreContext, CatalogContext, AdminThemeContext
+├── data/                    # Tipe katalog (catalog.ts)
+└── lib/                     # API client & utilitas (api.ts, order.ts, orderUi.ts, adminStats.ts, site.ts)
 ```
 
 ## ☁️ Deployment

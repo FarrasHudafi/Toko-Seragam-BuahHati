@@ -38,21 +38,32 @@ Aplikasi e-commerce seragam sekolah (UI Bahasa Indonesia) dengan backend Django 
 ### Struktur
 
 - `toko-seragam/` — frontend Next.js 16 (App Router, Turbopack, Tailwind 4, React Compiler aktif).
-- `backend/` — Django (auth + orders saja; **tidak ada** API produk/pelanggan). Venv: `backend/.venv`.
+- `backend/` — Django: API auth, katalog produk, dan pesanan. Venv: `backend/.venv`.
 - Proxy API same-origin: `toko-seragam/src/app/api/[...path]/route.ts` → `BACKEND_URL` (default `http://127.0.0.1:8000`). Backend harus jalan agar login/API tidak 500.
 
 ### Route groups
 
-- `src/app/(shop)/` — seluruh halaman storefront; chrome toko (Header, Footer, CartDrawer, SearchPanel, SideDiscountTab, WishlistFab, ScrollEffects, SmoothScroll, ScrollProgress) hanya berada di `(shop)/layout.tsx`.
-- `src/app/admin/` — dashboard admin dengan shell sendiri (`src/app/admin/layout.tsx` → `components/admin/AdminShell.tsx`). **Tanpa** chrome toko.
-- Root `src/app/layout.tsx` hanya berisi `<html>`, font, metadata, dan providers (AuthProvider, StoreProvider). Jangan menambah UI toko di sini.
+- `src/app/(shop)/` — seluruh halaman storefront (beranda, kategori, produk, keranjang/checkout, wishlist, akun, login/register, panduan-ukuran, informasi, tentang-kami, kontak); chrome toko (Header, Footer, CartDrawer, SearchPanel, WishlistFab, ScrollEffects, SmoothScroll, ScrollProgress) hanya berada di `(shop)/layout.tsx`.
+- `src/app/admin/` — dashboard admin dengan shell sendiri (`src/app/admin/layout.tsx` → `components/admin/AdminShell.tsx`): overview, `produk/` (ProductsWorkspace), `pesanan/` (OrdersWorkspace). **Tanpa** chrome toko.
+- Root `src/app/layout.tsx` hanya berisi `<html>`, font, metadata, dan providers (AuthProvider → CatalogProvider → StoreProvider). Jangan menambah UI toko di sini.
 
+### Data & state (frontend)
+
+- `context/CatalogContext.tsx` — sumber kebenaran katalog di sisi client: fetch `/api/categories/` + `/api/products/`, cache sessionStorage (`buahhati.catalog.v1`) pola stale-while-revalidate; admin memanggil `refresh()` setelah mutasi. `src/data/catalog.ts` **hanya berisi tipe** (`Category`, `Product`), bukan data.
+- `context/StoreContext.tsx` — keranjang & wishlist; `context/AuthContext.tsx` — sesi login; `context/AdminThemeContext.tsx` — tema admin light/dark (localStorage `tbh_admin_theme`, dipasang di dalam `AdminShell`).
+- `lib/api.ts` — semua panggilan API (auth, katalog, order, admin). `lib/order.ts` — kode pesanan `SBH-MMDD-XXXX` + pesan WhatsApp. `lib/orderUi.ts` — metadata status order (PENDING/CONFIRMED/PAID/REJECTED) + filter tab. `lib/adminStats.ts` — hook data pesanan admin (dipakai Overview + Pesanan). `lib/safeRedirect.ts` — guard open-redirect untuk `?next=`.
+
+### Komponen penting
+
+- `components/motion/` — sistem motion storefront: `SmoothScroll` (Lenis; fallback native saat `prefers-reduced-motion`), `ScrollProgress`, `Parallax`/`ParallaxToken`, `MaskText`/`MaskFade`, `WordScrub`, `StickyStack`, `ScrollFade`/`ScrollCard`/`ScrollHeading`, `HeroMedia`/`HeroTitle`, `HoverTiltMedia`.
+- `components/admin/` — `AdminShell`, `AdminOverview`, `ProductsWorkspace`, `OrdersWorkspace`, `OrderInspector`.
+- Lainnya: `OrderStatusBadge`, `SizeChartModal`, `UserDashboard`, `ProductCarousel`, `GarmentArt`/`UniformSetArt` (placeholder ilustrasi produk).
 
 ### Desain
 
 - Token brand di `globals.css`: ink `#000`, brand `#ffcb00`, soft `#f3f4f6`, body `#374151`, muted `#6b7280`, promo `#bd2949`.
 - Font display (Playfair, serif) hanya untuk logo & heading toko; UI admin memakai sans + card `rounded-xl` + shadow-sm.
-- Sidebar admin: gelap (`bg-ink`) dengan aksen kuning; item aktif `bg-brand text-ink`.
+- Admin punya token palet sendiri (`--admin-*` di `globals.css`): default terang dengan aksen indigo `#4f46e5`; dark mode via class `.admin-dark`. Jangan pakai token brand toko untuk elemen admin.
 
 ### Perintah
 
