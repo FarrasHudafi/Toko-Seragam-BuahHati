@@ -67,6 +67,30 @@ function splitList(value: string): string[] {
   return value.split(",").map((s) => s.trim()).filter(Boolean);
 }
 
+/**
+ * Preset warna default per kategori — otomatis mengisi form saat admin
+ * memilih kategori ketika TAMBAH produk (tidak berlaku saat edit, agar
+ * warna produk lama tidak tertimpa). Hex mengikuti konstanta seed data.
+ * Kategori "atribut" sengaja tidak ada preset → admin isi manual.
+ */
+const DEFAULT_COLORS_BY_CATEGORY: Record<string, ColorOption[]> = {
+  sd: [
+    { name: "Putih", hex: "#ffffff" },
+    { name: "Merah", hex: "#c1121f" },
+  ],
+  smp: [
+    { name: "Putih", hex: "#ffffff" },
+    { name: "Biru", hex: "#1d4e89" },
+  ],
+  sma: [
+    { name: "Putih", hex: "#ffffff" },
+    { name: "Abu-abu", hex: "#6b7280" },
+  ],
+  pramuka: [
+    { name: "Coklat Pramuka", hex: "#8b5a2b" },
+  ],
+};
+
 /* ── modal shell ─────────────────────────────────────────────────────── */
 
 function Modal({
@@ -121,6 +145,20 @@ function Field({ label, children, hint }: { label: string; children: React.React
   );
 }
 
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <div className="mb-3 flex items-center gap-3">
+        <h3 className="shrink-0 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+          {title}
+        </h3>
+        <span className="h-px flex-1 bg-slate-200 dark:bg-slate-700" />
+      </div>
+      {children}
+    </section>
+  );
+}
+
 /* ── product form (create / edit) ────────────────────────────────────── */
 
 interface FormState {
@@ -130,12 +168,9 @@ interface FormState {
   type: GarmentType;
   gender: Gender;
   price: string;
-  compareAt: string;
-  badge: string;
   material: string;
   details: string;
   order: string;
-  accent: string;
   sizes: string;
   soldOut: string;
   colors: ColorOption[];
@@ -145,8 +180,8 @@ function toFormState(p: AdminProductDTO | null): FormState {
   if (!p) {
     return {
       name: "", slug: "", categoryId: "", type: "kemeja", gender: "unisex",
-      price: "", compareAt: "", badge: "", material: "", details: "",
-      order: "0", accent: "", sizes: "", soldOut: "",
+      price: "", material: "", details: "",
+      order: "0", sizes: "", soldOut: "",
       colors: [{ name: "", hex: "#ffffff" }],
     };
   }
@@ -157,12 +192,9 @@ function toFormState(p: AdminProductDTO | null): FormState {
     type: p.type,
     gender: p.gender,
     price: String(p.price),
-    compareAt: p.compareAt != null ? String(p.compareAt) : "",
-    badge: p.badge ?? "",
     material: p.material,
     details: p.details.join("\n"),
     order: String(p.order),
-    accent: p.accent ?? "",
     sizes: p.sizes.join(", "),
     soldOut: (p.soldOut ?? []).join(", "),
     colors: p.colors.length > 0 ? p.colors : [{ name: "", hex: "#ffffff" }],
@@ -198,11 +230,6 @@ function ProductForm({
     if (namedColors.length === 0) return setError("Minimal satu warna harus diisi.");
     const price = Number(form.price);
     if (!Number.isFinite(price) || price < 0) return setError("Harga harus berupa angka positif.");
-    let compareAt: number | null = null;
-    if (form.compareAt.trim() !== "") {
-      compareAt = Number(form.compareAt);
-      if (!Number.isFinite(compareAt) || compareAt < 0) return setError("Harga coret tidak valid.");
-    }
 
     const payload: ProductPayload = {
       name: form.name.trim(),
@@ -210,12 +237,9 @@ function ProductForm({
       type: form.type,
       gender: form.gender,
       price,
-      compareAt,
-      badge: form.badge.trim(),
       material: form.material.trim(),
       details: form.details.split("\n").map((s) => s.trim()).filter(Boolean),
       order: Number(form.order) || 0,
-      accent: form.accent.trim(),
       sizes: splitList(form.sizes),
       soldOut: splitList(form.soldOut),
       colors: namedColors.map((c) => ({ name: c.name.trim(), hex: c.hex || "#000000" })),
@@ -241,81 +265,96 @@ function ProductForm({
 
   return (
     <Modal title={initial ? `Edit Produk — ${initial.name}` : "Tambah Produk"} onClose={onClose} wide>
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} className="space-y-5">
         {error && (
           <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
             {error}
           </p>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Nama produk">
-            <input className={inputCls} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Kemeja SD Putih Lengan Pendek" required />
-          </Field>
-          <Field label="Slug" hint="Kosongkan untuk membuat otomatis dari nama.">
-            <input className={inputCls} value={form.slug} onChange={(e) => set("slug", e.target.value)} placeholder="kemeja-sd-putih-lengan-pendek" />
-          </Field>
-          <Field label="Kategori">
-            <select className={inputCls} value={form.categoryId} onChange={(e) => set("categoryId", e.target.value)} required>
-              <option value="">— pilih kategori —</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-          </Field>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Tipe">
-              <select className={inputCls} value={form.type} onChange={(e) => set("type", e.target.value as GarmentType)}>
-                {(Object.keys(TYPE_LABEL) as GarmentType[]).map((t) => (
-                  <option key={t} value={t}>{TYPE_LABEL[t]}</option>
+        <Section title="Informasi Dasar">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Nama produk">
+              <input className={inputCls} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Kemeja SD Putih Lengan Pendek" required />
+            </Field>
+            <Field label="Slug" hint="Kosongkan untuk membuat otomatis dari nama.">
+              <input className={inputCls} value={form.slug} onChange={(e) => set("slug", e.target.value)} placeholder="kemeja-sd-putih-lengan-pendek" />
+            </Field>
+            <Field label="Kategori">
+              <select
+                className={inputCls}
+                value={form.categoryId}
+                onChange={(e) => {
+                  const catId = e.target.value;
+                  set("categoryId", catId);
+                  // Saat TAMBAH: isi warna default sesuai kategori.
+                  // Saat EDIT: warna asli produk dipertahankan (tak tertimpa).
+                  if (!initial) {
+                    const preset = DEFAULT_COLORS_BY_CATEGORY[catId];
+                    if (preset) set("colors", preset.map((c) => ({ ...c })));
+                  }
+                }}
+                required
+              >
+                <option value="">— pilih kategori —</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
             </Field>
-            <Field label="Gender">
-              <select className={inputCls} value={form.gender} onChange={(e) => set("gender", e.target.value as Gender)}>
-                {(Object.keys(GENDER_LABEL) as Gender[]).map((g) => (
-                  <option key={g} value={g}>{GENDER_LABEL[g]}</option>
-                ))}
-              </select>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Tipe">
+                <select className={inputCls} value={form.type} onChange={(e) => set("type", e.target.value as GarmentType)}>
+                  {(Object.keys(TYPE_LABEL) as GarmentType[]).map((t) => (
+                    <option key={t} value={t}>{TYPE_LABEL[t]}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Gender">
+                <select className={inputCls} value={form.gender} onChange={(e) => set("gender", e.target.value as Gender)}>
+                  {(Object.keys(GENDER_LABEL) as Gender[]).map((g) => (
+                    <option key={g} value={g}>{GENDER_LABEL[g]}</option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          </div>
+        </Section>
+
+        <Section title="Harga & Tampilan">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Harga (Rp)">
+              <input className={inputCls} type="number" min={0} step={500} value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="75000" required />
+            </Field>
+            <Field label="Urutan tampil" hint="Angka kecil tampil lebih dulu.">
+              <input className={inputCls} type="number" min={0} value={form.order} onChange={(e) => set("order", e.target.value)} />
             </Field>
           </div>
-          <Field label="Harga (Rp)">
-            <input className={inputCls} type="number" min={0} step={500} value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="75000" required />
-          </Field>
-          <Field label="Harga coret (Rp)" hint="Kosongkan bila tidak ada diskon.">
-            <input className={inputCls} type="number" min={0} step={500} value={form.compareAt} onChange={(e) => set("compareAt", e.target.value)} placeholder="99000" />
-          </Field>
-          <Field label="Badge" hint="Contoh: Terlaris, Hemat, Baru.">
-            <input className={inputCls} value={form.badge} onChange={(e) => set("badge", e.target.value)} placeholder="Terlaris" />
-          </Field>
-          <Field label="Urutan tampil" hint="Angka kecil tampil lebih dulu.">
-            <input className={inputCls} type="number" min={0} value={form.order} onChange={(e) => set("order", e.target.value)} />
-          </Field>
-          <Field label="Bahan">
-            <input className={inputCls} value={form.material} onChange={(e) => set("material", e.target.value)} placeholder="Katun Oxford TC" />
-          </Field>
-          <Field label="Warna aksen (hex)" hint="Opsional, untuk ilustrasi setelan.">
-            <input className={inputCls} value={form.accent} onChange={(e) => set("accent", e.target.value)} placeholder="#c1121f" />
-          </Field>
-        </div>
+        </Section>
 
-        <Field label="Detail produk" hint="Satu baris = satu poin.">
-          <textarea className={`${inputCls} min-h-24`} value={form.details} onChange={(e) => set("details", e.target.value)} placeholder={"Kemeja polos dengan saku dada\nKancing awet, jahitan ganda di bahu"} />
-        </Field>
+        <Section title="Deskripsi">
+          <div className="space-y-4">
+            <Field label="Bahan">
+              <input className={inputCls} value={form.material} onChange={(e) => set("material", e.target.value)} placeholder="Katun Oxford TC" />
+            </Field>
+            <Field label="Detail produk" hint="Satu baris = satu poin.">
+              <textarea className={`${inputCls} min-h-24`} value={form.details} onChange={(e) => set("details", e.target.value)} placeholder={"Kemeja polos dengan saku dada\nKancing awet, jahitan ganda di bahu"} />
+            </Field>
+          </div>
+        </Section>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Ukuran tersedia" hint="Pisahkan dengan koma. Contoh: 24, 26, 28">
-            <input className={inputCls} value={form.sizes} onChange={(e) => set("sizes", e.target.value)} placeholder="24, 26, 28, 30" />
-          </Field>
-          <Field label="Ukuran habis" hint="Pisahkan dengan koma. Contoh: 24, 36">
-            <input className={inputCls} value={form.soldOut} onChange={(e) => set("soldOut", e.target.value)} placeholder="24" />
-          </Field>
-        </div>
+        <Section title="Ukuran & Stok">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Ukuran tersedia" hint="Pisahkan dengan koma. Contoh: 24, 26, 28">
+              <input className={inputCls} value={form.sizes} onChange={(e) => set("sizes", e.target.value)} placeholder="24, 26, 28, 30" />
+            </Field>
+            <Field label="Ukuran habis" hint="Pisahkan dengan koma. Contoh: 24, 36">
+              <input className={inputCls} value={form.soldOut} onChange={(e) => set("soldOut", e.target.value)} placeholder="24" />
+            </Field>
+          </div>
+        </Section>
 
-        <div>
-          <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            Warna
-          </span>
+        <Section title="Warna">
           <div className="space-y-2">
             {form.colors.map((c, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -350,7 +389,7 @@ function ProductForm({
           >
             <PlusIcon className="h-4 w-4" /> Tambah warna
           </button>
-        </div>
+        </Section>
 
         <div className="flex justify-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
           <button type="button" onClick={onClose} className={btnGhost}>Batal</button>
