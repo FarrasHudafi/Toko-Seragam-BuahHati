@@ -2,13 +2,8 @@ import type { Metadata } from "next";
 import { Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
-import SearchPanel from "@/components/SearchPanel";
-import SideDiscountTab from "@/components/SideDiscountTab";
-import WishlistFab from "@/components/WishlistFab";
-import ScrollEffects from "@/components/ScrollEffects";
+import { AuthProvider } from "@/context/AuthContext";
+import { CatalogProvider } from "@/context/CatalogContext";
 
 const display = Playfair_Display({
   variable: "--font-display",
@@ -22,6 +17,11 @@ export const metadata: Metadata = {
     "Seragam SD, SMP, SMA, Pramuka, olahraga dan atribut sekolah. Pilih warna dan ukuran, pesan lewat WhatsApp.",
 };
 
+/**
+ * Root layout: document shell + global providers only.
+ * Storefront chrome (Header, Footer, drawers, motion) lives in (shop)/layout.tsx
+ * so the /admin dashboard renders without any shop UI.
+ */
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
@@ -30,16 +30,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       data-scroll-behavior="smooth"
     >
       <body className="flex min-h-full flex-col bg-white text-body">
-        <StoreProvider>
-          <Header />
-          <SearchPanel />
-          <main className="flex-1">{children}</main>
-          <Footer />
-          <CartDrawer />
-          <SideDiscountTab />
-          <WishlistFab />
-          <ScrollEffects />
-        </StoreProvider>
+        <AuthProvider>
+          <CatalogProvider>
+            <StoreProvider>{children}</StoreProvider>
+          </CatalogProvider>
+        </AuthProvider>
       </body>
     </html>
   );

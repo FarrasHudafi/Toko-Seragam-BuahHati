@@ -1,14 +1,24 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { SITE } from "@/lib/site";
 
 export default function Footer() {
   return (
-    <footer className="mt-24 border-t border-neutral-200 bg-soft">
+    <footer className="mt-24 rounded-t-[36px] border-t border-neutral-200 bg-soft">
       <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 md:grid-cols-2 lg:grid-cols-4">
         <div>
-          <h3 className="font-display text-2xl font-black leading-tight text-ink">
+          {/* Logo utama toko, sama dengan navbar */}
+          <Image
+            src="/images/logo-buah-hati.svg"
+            alt="Seragam Buah Hati"
+            width={1800}
+            height={503}
+            unoptimized
+            className="h-10 w-auto"
+          />
+          <h3 className="mt-4 font-display text-2xl font-black leading-tight text-ink">
             {SITE.name}
           </h3>
           <p className="mt-4 text-sm text-muted">
@@ -23,23 +33,23 @@ export default function Footer() {
           </h4>
           <ul className="mt-4 space-y-3 text-sm text-muted">
             <li>
-              <Link href="/koleksi/sd" className="hover:text-ink">
+              <Link href="/kategori/sd" className="hover:text-ink">
                 SD
               </Link>
             </li>
             <li>
-              <Link href="/koleksi/smp" className="hover:text-ink">
+              <Link href="/kategori/smp" className="hover:text-ink">
                 SMP
               </Link>
             </li>
             <li>
-              <Link href="/koleksi/sma" className="hover:text-ink">
-                SMA
+              <Link href="/kategori/sma" className="hover:text-ink">
+                SMA / SMK
               </Link>
             </li>
             <li>
-              <Link href="/koleksi/pramuka" className="hover:text-ink">
-                Pramuka
+              <Link href="/kategori/pramuka" className="hover:text-ink">
+                Pramuka, Olahraga &amp; Batik
               </Link>
             </li>
           </ul>

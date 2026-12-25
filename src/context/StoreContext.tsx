@@ -1,7 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { PRODUCT_BY_SLUG, type Product } from "@/data/catalog";
+import type { Product } from "@/data/catalog";
+import { useCatalog } from "./CatalogContext";
+import { clearOrderCode } from "@/lib/order";
 
 export interface CartLine { slug: string; color: string; size: string; qty: number }
 export interface ResolvedLine extends CartLine { product: Product }
@@ -31,6 +33,7 @@ const same = (a: CartLine, slug: string, color: string, size: string) =>
   a.slug === slug && a.color === color && a.size === size;
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const { productBySlug } = useCatalog();
   const [cart, setCart] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -84,7 +87,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo<StoreValue>(() => {
-    const lines = cart.flatMap((l) => (PRODUCT_BY_SLUG[l.slug] ? [{ ...l, product: PRODUCT_BY_SLUG[l.slug] }] : []));
+    const lines = cart.flatMap((l) => {
+      const product = productBySlug.get(l.slug);
+      return product ? [{ ...l, product }] : [];
+    });
     return {
       ready,
       lines,
@@ -93,7 +99,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       addToCart,
       setQty,
       removeLine,
-      clearCart: () => setCart([]),
+      clearCart: () => {
+        setCart([]);
+        clearOrderCode();
+      },
       wishlist,
       toggleWishlist,
       cartOpen,
@@ -101,7 +110,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       searchOpen,
       setSearchOpen,
     };
-  }, [cart, wishlist, ready, cartOpen, searchOpen, addToCart, setQty, removeLine, toggleWishlist]);
+  }, [cart, wishlist, ready, cartOpen, searchOpen, productBySlug, addToCart, setQty, removeLine, toggleWishlist]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
