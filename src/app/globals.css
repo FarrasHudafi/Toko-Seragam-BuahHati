@@ -72,10 +72,10 @@ body {
   }
 
   .admin-dark {
-    --admin-sidebar: #0f172a;
-    --admin-bg: #0b1120;
-    --admin-surface: #111827;
-    --admin-line: #1e293b;
+    --admin-sidebar: #15171d;
+    --admin-bg: #0d0e11;
+    --admin-surface: #15171d;
+    --admin-line: #272b36;
     --admin-accent: #6366f1;
     --admin-accent-hover: #4f46e5;
     --admin-accent-soft: rgba(99, 102, 241, 0.14);
@@ -85,6 +85,200 @@ body {
   .admin-shell.admin-dark :focus-visible {
     outline-color: #818cf8;
   }
+}
+
+/* ==========================================================================
+   Unified Obsidian Dark Mode (Storefront .shop-root + Admin .admin-shell.admin-dark)
+   ========================================================================== */
+html.shop-dark body {
+  background-color: #0d0e11;
+  color: #d4d4d8;
+  color-scheme: dark;
+}
+
+/* Harmonize admin slate dark utilities with the same obsidian charcoal palette */
+.admin-shell.admin-dark .dark\:bg-slate-950 {
+  background-color: #0d0e11 !important;
+}
+.admin-shell.admin-dark .dark\:bg-slate-900 {
+  background-color: #15171d !important;
+}
+.admin-shell.admin-dark .dark\:bg-slate-900\/90,
+.admin-shell.admin-dark .dark\:bg-slate-900\/85 {
+  background-color: rgba(21, 23, 29, 0.92) !important;
+}
+.admin-shell.admin-dark .dark\:bg-slate-800,
+.admin-shell.admin-dark .dark\:bg-slate-800\/80,
+.admin-shell.admin-dark .dark\:bg-slate-800\/70,
+.admin-shell.admin-dark .dark\:bg-slate-800\/60,
+.admin-shell.admin-dark .dark\:bg-slate-800\/50 {
+  background-color: #1a1c22 !important;
+}
+.admin-shell.admin-dark .dark\:border-slate-800,
+.admin-shell.admin-dark .dark\:border-slate-800\/80 {
+  border-color: #272b36 !important;
+}
+.admin-shell.admin-dark .dark\:border-slate-700 {
+  border-color: #343947 !important;
+}
+.admin-shell.admin-dark .dark\:divide-slate-800 > :not(:last-child) {
+  border-color: #272b36 !important;
+}
+.admin-shell.admin-dark .dark\:hover\:bg-slate-800:hover,
+.admin-shell.admin-dark .dark\:hover\:bg-slate-800\/80:hover,
+.admin-shell.admin-dark .dark\:hover\:bg-slate-700:hover {
+  background-color: #20232c !important;
+}
+
+html.shop-dark .shop-root {
+  --ink: #f5f5f4;
+  --paper: #0d0e11;
+  --soft: #1a1c22;
+  --body: #d4d4d8;
+  --muted: #a1a1aa;
+  --brand: #ffcb00;
+  --brand-soft: #2e2611;
+  --promo: #fb7185;
+  color-scheme: dark;
+}
+
+.shop-logo-dark {
+  display: none;
+}
+html.shop-dark .shop-root .shop-logo-light {
+  display: none;
+}
+html.shop-dark .shop-root .shop-logo-dark {
+  display: block;
+}
+
+/* Surface & border adaptations for storefront pages that use literal Tailwind light utilities */
+html.shop-dark .shop-root .bg-white {
+  background-color: #15171d !important;
+}
+html.shop-dark .shop-root .bg-white\/95 {
+  background-color: rgba(21, 23, 29, 0.95) !important;
+}
+html.shop-dark .shop-root .bg-white\/90 {
+  background-color: rgba(21, 23, 29, 0.9) !important;
+}
+html.shop-dark .shop-root .bg-\[\#f7f6f2\] {
+  background-color: #0d0e11 !important;
+}
+html.shop-dark .shop-root .bg-\[\#faf9f6\] {
+  background-color: #12141a !important;
+}
+html.shop-dark .shop-root .bg-\[\#ebe8e0\] {
+  background-color: #1f222a !important;
+}
+html.shop-dark .shop-root .bg-neutral-50 {
+  background-color: #181a20 !important;
+}
+html.shop-dark .shop-root .bg-\[\#141414\] {
+  background-color: #181b22 !important;
+  border: 1px solid #2a2e39;
+}
+html.shop-dark .shop-root .border-neutral-100 {
+  border-color: #20232c !important;
+}
+html.shop-dark .shop-root .border-neutral-200,
+html.shop-dark .shop-root .border-neutral-200\/80,
+html.shop-dark .shop-root .border-neutral-200\/90 {
+  border-color: #272b36 !important;
+}
+html.shop-dark .shop-root .border-neutral-300 {
+  border-color: #343947 !important;
+}
+html.shop-dark .shop-root .divide-neutral-100 > :not(:last-child) {
+  border-color: #20232c !important;
+}
+html.shop-dark .shop-root .divide-neutral-200 > :not(:last-child) {
+  border-color: #272b36 !important;
+}
+html.shop-dark .shop-root .text-neutral-500,
+html.shop-dark .shop-root .text-neutral-600 {
+  color: #a1a1aa !important;
+}
+html.shop-dark .shop-root .hover\:bg-neutral-50:hover,
+html.shop-dark .shop-root .hover\:bg-\[\#f7f6f2\]:hover {
+  background-color: #20232c !important;
+}
+html.shop-dark .shop-root .bg-brand-soft,
+html.shop-dark .shop-root .bg-brand-soft\/80,
+html.shop-dark .shop-root .bg-brand-soft\/45 {
+  background-color: rgba(255, 203, 0, 0.14) !important;
+  border-color: rgba(255, 203, 0, 0.32) !important;
+}
+html.shop-dark .shop-root .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+html.shop-dark .shop-root .text-emerald-900,
+html.shop-dark .shop-root .text-emerald-950 {
+  color: #a7f3d0 !important;
+}
+html.shop-dark .shop-root .bg-amber-50,
+html.shop-dark .shop-root .bg-green-50 {
+  background-color: rgba(255, 203, 0, 0.12) !important;
+}
+html.shop-dark .shop-root .text-green-700,
+html.shop-dark .shop-root .text-green-800,
+html.shop-dark .shop-root .text-green-900 {
+  color: #bbf7d0 !important;
+}
+html.shop-dark .shop-root .bg-red-50 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+html.shop-dark .shop-root .border-red-200 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+html.shop-dark .shop-root .text-red-700 {
+  color: #fda4af !important;
+}
+
+/* Primary & secondary sweep buttons in dark mode */
+html.shop-dark .shop-root .hp-btn-primary {
+  background: linear-gradient(104deg, #ffd83d 60%, #ffcb00 60% 100%) no-repeat 100% 100%;
+  background-size: 300% 100%;
+  color: #0d0e11 !important;
+}
+html.shop-dark .shop-root .hp-btn-primary:hover {
+  background-position: 0% 100%;
+}
+html.shop-dark .shop-root .hp-btn-secondary {
+  background: linear-gradient(104deg, #f5f5f4 60%, transparent 60% 100%) no-repeat 100% 100%;
+  background-size: 300% 100%;
+  color: #f5f5f4;
+}
+html.shop-dark .shop-root .hp-btn-secondary:hover {
+  background-position: 0% 100%;
+  color: #0d0e11;
+}
+
+/* Brand yellow buttons & badges keep dark ink text in dark mode */
+html.shop-dark .shop-root .bg-brand,
+html.shop-dark .shop-root .hover\:bg-brand:hover {
+  color: #0d0e11 !important;
+}
+html.shop-dark .shop-root .bg-ink {
+  background-color: #f5f5f4 !important;
+  color: #0d0e11 !important;
+}
+html.shop-dark .shop-root .bg-ink.text-white,
+html.shop-dark .shop-root .bg-ink .text-white {
+  color: #0d0e11 !important;
+}
+html.shop-dark .shop-root .hover\:bg-ink:hover {
+  background-color: #f5f5f4 !important;
+  color: #0d0e11 !important;
+}
+html.shop-dark .shop-root input,
+html.shop-dark .shop-root textarea,
+html.shop-dark .shop-root select {
+  color: #f5f5f4;
+}
+html.shop-dark .shop-root select option {
+  background-color: #15171d;
+  color: #f5f5f4;
 }
 
 .font-display {

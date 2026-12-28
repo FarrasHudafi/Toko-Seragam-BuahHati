@@ -6,6 +6,7 @@ import {
   useInView,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
 } from "framer-motion";
 
@@ -20,12 +21,12 @@ interface ScrollHeadingProps {
 }
 
 const EASE_OUT_EXPO = [0.22, 1, 0.36, 1] as const;
+const SCRUB_SPRING = { stiffness: 110, damping: 26, mass: 0.4 };
 
 /**
  * ScrollHeading
- * Terinspirasi dari `.display-heading` + `.serif-word` di frein.me:
  * - Masuk viewport dengan fade + slide up halus
- * - Kata aksen `serifWord` melakukan horizontal scrub 1:1 mengikuti scroll
+ * - Kata aksen `serifWord` melakukan horizontal scrub lembut dengan peredaman spring
  */
 export function ScrollHeading({
   prefix,
@@ -36,14 +37,15 @@ export function ScrollHeading({
 }: ScrollHeadingProps) {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion() === true;
-  const inView = useInView(ref, { once: true, amount: 0.3 });
+  const inView = useInView(ref, { once: true, amount: 0.2 });
 
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ["start end", "end start"],
   });
 
-  const serifX = useTransform(scrollYProgress, [0, 1], [36, -14]);
+  const smoothProgress = useSpring(scrollYProgress, SCRUB_SPRING);
+  const serifX = useTransform(smoothProgress, [0, 1], [28, -12]);
 
   const Comp = Tag;
 
@@ -64,16 +66,15 @@ export function ScrollHeading({
       className={`overflow-x-clip ${align === "center" ? "text-center" : "text-left"}`}
     >
       <motion.div
-        initial={{ opacity: 0, y: 32 }}
-        animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 32 }}
-        transition={{ duration: 0.75, ease: EASE_OUT_EXPO }}
-        style={{ willChange: "transform, opacity" }}
+        initial={{ opacity: 0, y: 24 }}
+        animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 24 }}
+        transition={{ duration: 0.85, ease: EASE_OUT_EXPO }}
       >
         <Comp className={className}>
           <span>{prefix} </span>
           <motion.span
             className="inline-block font-display italic font-normal"
-            style={{ x: serifX, willChange: "transform" }}
+            style={{ x: serifX }}
           >
             {serifWord}
           </motion.span>

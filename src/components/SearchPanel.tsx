@@ -8,10 +8,12 @@ import { NAV_FALLBACK_CATEGORIES, searchProducts } from "@/data/catalog";
 import { formatRupiah } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
 import { useCatalog } from "@/context/CatalogContext";
+import { usePreferences } from "@/context/PreferencesContext";
 
 export default function SearchPanel() {
   const { searchOpen, setSearchOpen } = useStore();
   const { categories, products } = useCatalog();
+  const { tr } = usePreferences();
   const [q, setQ] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const matches = useMemo(
@@ -37,13 +39,13 @@ export default function SearchPanel() {
       className={`fixed inset-0 z-50 ${searchOpen ? "visible pointer-events-auto" : "invisible pointer-events-none"}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Cari produk"
+      aria-label={tr("Cari produk", "Search products")}
       aria-hidden={!searchOpen}
     >
       <button
         type="button"
         className={`hp-overlay absolute inset-0 bg-black/50 transition-opacity duration-300 ${searchOpen ? "is-open visible opacity-100" : "invisible opacity-0"}`}
-        aria-label="Tutup pencarian"
+        aria-label={tr("Tutup pencarian", "Close search")}
         tabIndex={searchOpen ? 0 : -1}
         onClick={close}
       />
@@ -58,17 +60,19 @@ export default function SearchPanel() {
             value={q}
             tabIndex={searchOpen ? 0 : -1}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Cari kemeja, rok, SD, batik..."
+            placeholder={tr("Cari kemeja, rok, SD, batik...", "Search shirts, skirts, SD, batik...")}
             className="w-full border-0 border-b border-ink bg-transparent py-2 text-lg text-ink outline-none placeholder:text-muted"
             autoComplete="off"
           />
-          <button type="button" aria-label="Tutup" tabIndex={searchOpen ? 0 : -1} onClick={close}><CloseIcon className="h-6 w-6 text-ink" /></button>
+          <button type="button" aria-label={tr("Tutup", "Close")} tabIndex={searchOpen ? 0 : -1} onClick={close}><CloseIcon className="h-6 w-6 text-ink" /></button>
         </form>
 
         <div className="mx-auto max-w-4xl px-4 pb-8">
           {q.trim() === "" ? (
             <div>
-              <p className="mb-3 text-xs font-bold uppercase text-ink">Pencarian populer</p>
+              <p className="mb-3 text-xs font-bold uppercase text-ink">
+                {tr("Pencarian populer", "Popular searches")}
+              </p>
               <div className="flex flex-wrap gap-2">
                 {popularCats.map((c) => (
                   <Link key={c.id} href={`/kategori/${c.id}`} tabIndex={searchOpen ? 0 : -1} onClick={close} className="hp-opt-label border border-neutral-300 px-4 py-2 text-sm text-ink transition-colors duration-500 hover:border-ink">{c.name}</Link>
@@ -76,7 +80,13 @@ export default function SearchPanel() {
               </div>
             </div>
           ) : results.length === 0 ? (
-            <p className="py-6 text-sm">Tidak ada produk untuk &ldquo;{q}&rdquo;. Coba kata lain seperti &ldquo;kemeja&rdquo; atau &ldquo;pramuka&rdquo;, atau tanyakan stok lewat <Link href="/kontak" tabIndex={searchOpen ? 0 : -1} onClick={close} className="underline">WhatsApp</Link>.</p>
+            <p className="py-6 text-sm">
+              {tr(
+                `Tidak ada produk untuk "${q}". Coba kata lain seperti "kemeja" atau "pramuka", atau tanyakan stok lewat `,
+                `No products found for "${q}". Try another keyword like "kemeja" or "pramuka", or ask about stock via `,
+              )}
+              <Link href="/#kontak" tabIndex={searchOpen ? 0 : -1} onClick={close} className="underline">WhatsApp</Link>.
+            </p>
           ) : (
             <>
               <ul className="divide-y divide-neutral-100">
@@ -91,7 +101,7 @@ export default function SearchPanel() {
                 ))}
               </ul>
               <Link href={`/kategori/semua?q=${encodeURIComponent(q)}`} tabIndex={searchOpen ? 0 : -1} onClick={close} className="mt-4 inline-block text-sm font-bold text-ink underline underline-offset-4">
-                Lihat {total} hasil
+                {tr(`Lihat ${total} hasil`, `View all ${total} results`)}
               </Link>
             </>
           )}

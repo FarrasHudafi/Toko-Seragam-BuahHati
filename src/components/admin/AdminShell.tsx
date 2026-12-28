@@ -76,19 +76,20 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   const { user, logout } = useAuth();
+  const { isDark } = useAdminTheme();
   const router = useRouter();
 
   return (
-    <div className="flex h-full flex-col border-r border-admin-line bg-admin-sidebar text-slate-700 transition-colors dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-      {/* Brand header — tetap kontras di mode terang maupun gelap */}
-      <div className="border-b border-admin-line px-5 py-5 dark:border-slate-800">
+    <div className="flex h-full flex-col border-r border-admin-line bg-admin-sidebar text-slate-700 transition-colors dark:border-[#272b36] dark:bg-[#15171d] dark:text-[#d4d4d8]">
+      {/* Brand header — logo transparan merah crimson & emas di mode gelap */}
+      <div className="border-b border-admin-line px-5 py-5 dark:border-[#272b36]">
         <Link
           href="/admin"
           onClick={onNavigate}
-          className="block rounded-xl bg-slate-50/80 px-3 py-3 ring-1 ring-slate-200/70 transition-colors hover:bg-slate-100/80 dark:bg-white/95 dark:ring-white/20 dark:hover:bg-white"
+          className="block rounded-xl bg-slate-50/80 px-3 py-3 ring-1 ring-slate-200/70 transition-colors hover:bg-slate-100/80 dark:bg-[#1a1c22] dark:ring-[#272b36] dark:hover:bg-[#20232c]"
         >
           <Image
-            src="/images/logo-buah-hati.svg"
+            src={isDark ? "/images/logo-buah-hati-dark.svg" : "/images/logo-buah-hati.svg"}
             alt="Seragam Buah Hati"
             width={1800}
             height={503}
@@ -221,7 +222,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     setDrawerOpen(false);
   }
 
-  const shellClass = `admin-shell min-h-screen bg-admin-bg text-slate-700 transition-colors dark:bg-slate-950 dark:text-slate-300 ${
+  const shellClass = `admin-shell min-h-screen bg-admin-bg text-slate-700 transition-colors dark:bg-[#0d0e11] dark:text-[#d4d4d8] ${
     isDark ? "admin-dark" : ""
   }`;
 
@@ -275,7 +276,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       {/* Main column */}
       <div className="flex min-h-screen flex-col lg:pl-64">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-admin-line bg-white/85 px-4 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/90 md:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-admin-line bg-white/85 px-4 backdrop-blur-md transition-colors dark:border-[#272b36] dark:bg-[#15171d]/90 md:px-8">
           <button
             type="button"
             aria-label="Buka menu admin"

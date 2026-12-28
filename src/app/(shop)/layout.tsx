@@ -14,14 +14,16 @@ import { ScrollProgress } from "@/components/motion/ScrollProgress";
 export default function ShopLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <SmoothScroll smooth>
-      <ScrollProgress />
-      <Header />
-      <SearchPanel />
-      <main className="flex-1">{children}</main>
-      <Footer />
-      <CartDrawer />
-      <WishlistFab />
-      <ScrollEffects />
+      <div className="shop-root flex min-h-full flex-1 flex-col bg-[var(--paper)] text-body transition-colors duration-300">
+        <ScrollProgress />
+        <Header />
+        <SearchPanel />
+        <main className="flex-1">{children}</main>
+        <Footer />
+        <CartDrawer />
+        <WishlistFab />
+        <ScrollEffects />
+      </div>
     </SmoothScroll>
   );
 }

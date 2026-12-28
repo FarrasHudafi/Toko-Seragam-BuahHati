@@ -8,6 +8,7 @@ export interface StatusMeta {
   dotClass: string;
 }
 
+/* Admin dashboard status tokens (includes admin indigo and dark mode). */
 export const STATUS_META: Record<OrderStatus, StatusMeta> = {
   PENDING: {
     label: "Menunggu",
@@ -35,10 +36,42 @@ export const STATUS_META: Record<OrderStatus, StatusMeta> = {
   },
 };
 
+/* Storefront customer status tokens — strictly aligned with DESIGN.md (no admin indigo, square corners). */
+export const STOREFRONT_STATUS_META: Record<OrderStatus, StatusMeta> = {
+  PENDING: {
+    label: "Menunggu ongkir",
+    badgeClass: "border-neutral-300 bg-soft text-ink",
+    dotClass: "bg-amber-500",
+  },
+  CONFIRMED: {
+    label: "Siap dibayar",
+    badgeClass: "border-ink bg-brand text-ink",
+    dotClass: "bg-ink",
+  },
+  PAID: {
+    label: "Lunas",
+    badgeClass: "border-emerald-700/30 bg-emerald-50 text-emerald-900",
+    dotClass: "bg-emerald-700",
+  },
+  REJECTED: {
+    label: "Ditolak",
+    badgeClass: "border-promo/35 bg-promo/5 text-promo",
+    dotClass: "bg-promo",
+  },
+};
+
 export const ORDER_FILTER_TABS: Array<{ key: OrderStatusFilter; label: string }> = [
   { key: "ALL", label: "Semua" },
   { key: "PENDING", label: "Menunggu" },
   { key: "CONFIRMED", label: "Dikonfirmasi" },
+  { key: "PAID", label: "Lunas" },
+  { key: "REJECTED", label: "Ditolak" },
+];
+
+export const STOREFRONT_FILTER_TABS: Array<{ key: OrderStatusFilter; label: string }> = [
+  { key: "ALL", label: "Semua" },
+  { key: "PENDING", label: "Menunggu ongkir" },
+  { key: "CONFIRMED", label: "Siap dibayar" },
   { key: "PAID", label: "Lunas" },
   { key: "REJECTED", label: "Ditolak" },
 ];
@@ -62,6 +95,7 @@ export function formatShortDate(iso: string): string {
     return new Date(iso).toLocaleDateString("id-ID", {
       day: "numeric",
       month: "short",
+      year: "numeric",
     });
   } catch {
     return iso;

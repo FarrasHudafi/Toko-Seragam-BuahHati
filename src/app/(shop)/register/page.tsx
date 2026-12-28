@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import PageShell from "@/components/PageShell";
 import { useAuth } from "@/context/AuthContext";
+import { usePreferences } from "@/context/PreferencesContext";
 import { ApiError } from "@/lib/api";
 import { safeRedirectTarget } from "@/lib/safeRedirect";
 
 export default function RegisterPage() {
   const { register, user: loggedInUser } = useAuth();
+  const { tr } = usePreferences();
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -20,9 +22,21 @@ export default function RegisterPage() {
 
   if (loggedInUser) {
     return (
-      <PageShell title="Daftar" narrow intro={`Anda sudah login sebagai ${loggedInUser.name}.`}>
+      <PageShell
+        title={tr("Daftar", "Register")}
+        narrow
+        intro={tr(
+          `Anda sudah login sebagai ${loggedInUser.name}.`,
+          `You are already signed in as ${loggedInUser.name}.`,
+        )}
+      >
         <div className="space-y-4">
-          <Link href="/akun" className="hp-btn-primary inline-block bg-ink px-8 py-4 text-xs font-bold uppercase text-white hover:bg-neutral-800">Buka akun</Link>
+          <Link
+            href="/akun"
+            className="hp-btn-primary inline-block bg-ink px-8 py-4 text-xs font-bold uppercase text-white hover:bg-neutral-800"
+          >
+            {tr("Buka akun", "Open account")}
+          </Link>
         </div>
       </PageShell>
     );
@@ -32,61 +46,82 @@ export default function RegisterPage() {
     e.preventDefault();
     setError(null);
 
-    if (password.length < 8) return setError("Password minimal 8 karakter.");
-    if (password !== confirm) return setError("Konfirmasi password tidak cocok.");
+    if (password.length < 8) {
+      return setError(tr("Password minimal 8 karakter.", "Password must be at least 8 characters."));
+    }
+    if (password !== confirm) {
+      return setError(tr("Konfirmasi password tidak cocok.", "Passwords do not match."));
+    }
 
     setLoading(true);
     try {
       await register(name, email, password);
-      // No auto-login (anti-enumeration): go to the login page with a success
-      // note, carrying ?next= along so the user still lands where they intended.
-      const next = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("next") : null;
+      const next =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
       const qs = new URLSearchParams({ registered: "1" });
       if (next) qs.set("next", safeRedirectTarget(next));
       router.push(`/login?${qs.toString()}`);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Gagal mendaftar. Silakan coba lagi.");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : tr("Gagal mendaftar. Silakan coba lagi.", "Registration failed. Please try again."),
+      );
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <PageShell title="Daftar Akun" narrow intro="Buat akun pelanggan untuk memesan seragam dan tracking pembayaran.">
+    <PageShell
+      title={tr("Daftar Akun", "Create Account")}
+      narrow
+      intro={tr(
+        "Buat akun pelanggan untuk memesan seragam dan tracking pembayaran.",
+        "Create a customer account to order uniforms and track payment status.",
+      )}
+    >
       <form onSubmit={handleSubmit} className="space-y-4 border-t border-neutral-200 pt-6">
         {error && (
-          <div className="bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>
+          <div className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
         )}
 
-        <label className="block text-xs font-bold text-ink">Nama lengkap
+        <label className="block text-xs font-bold text-ink">
+          {tr("Nama lengkap", "Full name")}
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nama Anda"
+            placeholder={tr("Nama Anda", "Your full name")}
             required
             autoComplete="name"
             className="mt-1 w-full border border-neutral-300 bg-white px-3 py-3 text-sm font-normal text-ink"
           />
         </label>
 
-        <label className="block text-xs font-bold text-ink">Email
+        <label className="block text-xs font-bold text-ink">
+          Email
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="nama@email.com"
+            placeholder={tr("nama@email.com", "you@email.com")}
             required
             autoComplete="email"
             className="mt-1 w-full border border-neutral-300 bg-white px-3 py-3 text-sm font-normal text-ink"
           />
         </label>
 
-        <label className="block text-xs font-bold text-ink">Password
+        <label className="block text-xs font-bold text-ink">
+          Password
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            placeholder="Minimal 8 karakter"
+            placeholder={tr("Minimal 8 karakter", "At least 8 characters")}
             required
             minLength={8}
             autoComplete="new-password"
@@ -94,12 +129,13 @@ export default function RegisterPage() {
           />
         </label>
 
-        <label className="block text-xs font-bold text-ink">Konfirmasi password
+        <label className="block text-xs font-bold text-ink">
+          {tr("Konfirmasi password", "Confirm password")}
           <input
             type="password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            placeholder="Ulangi password"
+            placeholder={tr("Ulangi password", "Re-enter password")}
             required
             autoComplete="new-password"
             className="mt-1 w-full border border-neutral-300 bg-white px-3 py-3 text-sm font-normal text-ink"
@@ -111,12 +147,17 @@ export default function RegisterPage() {
           disabled={loading}
           className="hp-btn-primary flex w-full items-center justify-center gap-2 bg-ink py-4 text-sm font-bold uppercase text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
         >
-          {loading ? "Memproses..." : "Daftar"}
+          {loading ? tr("Memproses...", "Creating account...") : tr("Daftar", "Register")}
         </button>
 
         <p className="text-sm text-muted">
-          Sudah punya akun?{" "}
-          <Link href="/login" className="font-medium text-ink underline underline-offset-4 hover:text-neutral-700">Login</Link>
+          {tr("Sudah punya akun?", "Already have an account?")}{" "}
+          <Link
+            href="/login"
+            className="font-medium text-ink underline underline-offset-4 hover:opacity-75"
+          >
+            {tr("Login", "Sign in")}
+          </Link>
         </p>
       </form>
     </PageShell>

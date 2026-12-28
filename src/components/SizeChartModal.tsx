@@ -34,7 +34,7 @@ export default function SizeChartModal({ open, onClose }: { open: boolean; onClo
             </tbody>
           </table>
         </div>
-        <p className="mt-4 text-xs text-muted">Di antara dua ukuran, pilih yang lebih besar. Toleransi 1 sampai 2 cm. <Link href="/panduan-ukuran" onClick={onClose} className="underline">Cara mengukur</Link></p>
+        <p className="mt-4 text-xs text-muted">Di antara dua ukuran, pilih yang lebih besar. Toleransi 1 sampai 2 cm. <Link href="/#ukuran" onClick={onClose} className="underline">Cara mengukur</Link></p>
       </div>
     </div>
   );

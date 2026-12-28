@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
@@ -11,13 +12,17 @@ import { MaskText } from "@/components/motion/MaskText";
 import { ParallaxToken } from "@/components/motion/ParallaxToken";
 import { ScrollCard } from "@/components/motion/ScrollCard";
 import { ScrollHeading } from "@/components/motion/ScrollHeading";
-import { WordScrub } from "@/components/motion/WordScrub";
+import { useMotion } from "@/components/motion/SmoothScroll";
+import KontakSection from "@/components/home/KontakSection";
+import TentangSection from "@/components/home/TentangSection";
+import UkuranSection from "@/components/home/UkuranSection";
 import {
   NAV_FALLBACK_CATEGORIES,
   type CategoryId,
 } from "@/data/catalog";
 import { formatRupiah } from "@/lib/site";
 import { useCatalog } from "@/context/CatalogContext";
+import { usePreferences } from "@/context/PreferencesContext";
 
 const smoothEase = [0.22, 1, 0.36, 1] as const;
 
@@ -28,75 +33,101 @@ const CATEGORY_IMAGES: Partial<Record<CategoryId, string>> = {
   pramuka: "/images/Frame4.png",
 };
 
-const CATEGORY_LABELS: Partial<Record<CategoryId, string>> = {
-  sd: "SD (Merah Putih)",
-  smp: "SMP (Putih Biru)",
-  sma: "SMA / SMK (Putih Abu-abu)",
-  pramuka: "Pramuka, Olahraga & Batik",
+const CATEGORY_LABELS: Partial<Record<CategoryId, { id: string; en: string }>> = {
+  sd: { id: "SD (Merah Putih)", en: "Elementary (Red & White)" },
+  smp: { id: "SMP (Putih Biru)", en: "Junior High (White & Navy)" },
+  sma: { id: "SMA / SMK (Putih Abu-abu)", en: "High School (White & Grey)" },
+  pramuka: { id: "Pramuka, Olahraga & Batik", en: "Scouts, Sports & Batik" },
 };
 
 const FEATURED = [
   {
     slug: "kemeja-sd-putih-lengan-pendek",
-    name: "Seragam SD Putih",
+    name: { id: "Seragam SD Putih", en: "Elementary White Shirt" },
     image: "/images/Frame produk unggulan sd-original.png",
   },
   {
     slug: "celana-panjang-biru-smp",
-    name: "Seragam SMP Biru",
+    name: { id: "Seragam SMP Biru", en: "Junior High Navy Uniform" },
     image: "/images/Frame produk unggulan smp.png",
   },
   {
     slug: "celana-panjang-abu-sma",
-    name: "Seragam SMA Abu",
+    name: { id: "Seragam SMA Abu", en: "High School Grey Uniform" },
     image: "/images/Frame produk unggulan sma.png",
   },
   {
     slug: "setelan-pramuka-siaga",
-    name: "Setelan Pramuka",
+    name: { id: "Setelan Pramuka", en: "Scout Uniform Set" },
     image: "/images/Frame produk unggulan pramuka.png",
   },
 ];
 
 const TESTIMONIALS = [
   {
-    quote:
-      "Seragam anak rapi sampai akhir tahun ajaran. Jahitan tidak menganga walau dicuci mingguan.",
+    quote: {
+      id: "Seragam anak rapi sampai akhir tahun ajaran. Jahitan tidak menganga walau dicuci mingguan.",
+      en: "My child's uniform stayed crisp until the end of the school year. The stitching holds up even with weekly washes.",
+    },
     name: "Bu Rina",
-    role: "Orang tua siswa SD",
+    role: { id: "Orang tua siswa SD", en: "Elementary school parent" },
   },
   {
-    quote:
-      "Pesan 120 pcs untuk sekolah, ukuran seragamnya konsisten. Gratis ongkir sesuai janji.",
+    quote: {
+      id: "Pesan 120 pcs untuk sekolah, ukuran seragamnya konsisten. Gratis ongkir sesuai janji.",
+      en: "Ordered 120 pcs for our school and sizing was consistent across the batch. Free shipping delivered as promised.",
+    },
     name: "Pak Dedi",
-    role: "Wakil Kepala Sekolah",
+    role: { id: "Wakil Kepala Sekolah", en: "Vice Principal" },
   },
   {
-    quote:
-      "Tabel ukuran lengkap jadi tidak salah pilih. Blus anak saya pas sekali dipakai.",
+    quote: {
+      id: "Tabel ukuran lengkap jadi tidak salah pilih. Blus anak saya pas sekali dipakai.",
+      en: "The size chart is thorough so we never guess wrong. My daughter's blouse fits her perfectly.",
+    },
     name: "Sari",
-    role: "Orang tua siswa SMP",
+    role: { id: "Orang tua siswa SMP", en: "Junior high school parent" },
   },
 ];
 
 export default function Home() {
   const { categories, products, productBySlug } = useCatalog();
+  const { scrollTo } = useMotion();
+  const { lang, tr } = usePreferences();
   const countFor = (id: CategoryId) =>
     products.filter((p) => p.categoryId === id).length;
   const reduced = useReducedMotion();
   const homeCats = categories.length > 0 ? categories : NAV_FALLBACK_CATEGORIES;
 
+  useEffect(() => {
+    const hash = window.location.hash;
+    const t = setTimeout(() => {
+      if (hash) scrollTo(hash);
+      else scrollTo(0);
+    }, 150);
+    return () => clearTimeout(t);
+  }, [scrollTo]);
+
   return (
     <>
-      <section className="overflow-x-clip bg-white" aria-label="Pengantar toko">
+      <section className="overflow-x-clip bg-white" aria-label={tr("Pengantar toko", "Store introduction")}>
         <div className="relative mx-auto grid max-w-[1440px] items-center gap-10 px-4 py-14 md:grid-cols-[5fr_7fr] md:px-8 xl:px-16">
           <div className="flex flex-col items-center text-center md:items-start md:text-left">
             <HeroTitle
-              lines={[
-                "Seragam rapi,",
-                { text: "nyaman dipakai", serif: true },
-                "seharian.",
-              ]}
+              key={lang}
+              lines={
+                lang === "en"
+                  ? [
+                      "Crisp uniforms,",
+                      { text: "comfortable", serif: true },
+                      "all day long.",
+                    ]
+                  : [
+                      "Seragam rapi,",
+                      { text: "nyaman dipakai", serif: true },
+                      "seharian.",
+                    ]
+              }
               className="text-4xl font-black leading-[1.02] text-ink md:text-6xl"
             />
             <motion.div
@@ -106,8 +137,12 @@ export default function Home() {
               transition={{ delay: 0.32, duration: 0.85, ease: smoothEase }}
             >
               <MaskText
+                key={`hero-sub-${lang}`}
                 as="p"
-                text="Kualitas premium dengan bahan katun lembut dan jahitan tahan lama. Cocok untuk kebutuhan sekolah harian dan acara formal."
+                text={tr(
+                  "Kualitas premium dengan bahan katun lembut dan jahitan tahan lama. Cocok untuk kebutuhan sekolah harian dan acara formal.",
+                  "Premium quality with soft breathable cotton and durable stitching. Tailored for daily school wear and formal occasions.",
+                )}
                 className="max-w-md text-xs text-body md:text-sm"
               />
               <div className="mt-10 flex flex-wrap justify-center gap-4 md:justify-start">
@@ -115,7 +150,7 @@ export default function Home() {
                   href="/kategori/semua"
                   className="group inline-flex items-center gap-3 rounded-full border border-ink px-7 py-3 text-sm font-bold uppercase tracking-wide text-ink transition-colors duration-300 hover:bg-ink hover:text-white"
                 >
-                  <span>Lihat Koleksi</span>
+                  <span>{tr("Lihat Koleksi", "Explore Collection")}</span>
                   <span
                     aria-hidden="true"
                     className="grid h-7 w-7 place-items-center rounded-full bg-brand text-ink transition-transform duration-300 ease-out group-hover:rotate-45"
@@ -167,7 +202,7 @@ export default function Home() {
               >
                 <Image
                   src="/images/Hero Image.png"
-                  alt="Siswa mengenakan seragam sekolah"
+                  alt={tr("Siswa mengenakan seragam sekolah", "Students wearing school uniforms")}
                   fill
                   priority
                   sizes="(max-width: 768px) 100vw, 560px"
@@ -181,18 +216,22 @@ export default function Home() {
 
       <section
         className="rounded-t-[36px] bg-soft/60 py-14"
-        aria-label="Belanja per kategori"
+        aria-label={tr("Belanja per kategori", "Shop by category")}
       >
         <div className="mx-auto max-w-[1440px] px-4 md:px-8 xl:px-16">
           <div className="mx-auto max-w-2xl text-center">
             <ScrollHeading
-              prefix="Belanja Berdasarkan"
-              serifWord="Kategori"
+              prefix={tr("Belanja Berdasarkan", "Shop by")}
+              serifWord={tr("Kategori", "Category")}
               className="font-display text-3xl font-black md:text-4xl"
             />
             <MaskText
+              key={`cat-sub-${lang}`}
               as="p"
-              text="Pilih kategori yang sesuai dengan kebutuhan sekolah atau organisasi Anda"
+              text={tr(
+                "Pilih kategori yang sesuai dengan kebutuhan sekolah atau organisasi Anda",
+                "Pick the category that matches your school level or organization needs",
+              )}
               className="mt-3 text-sm text-body"
             />
           </div>
@@ -233,10 +272,10 @@ export default function Home() {
                   </HoverTiltMedia>
                   <span className="flex flex-col gap-1 p-4">
                     <span className="font-display text-lg font-extrabold text-ink underline-offset-4 group-hover:underline">
-                      {CATEGORY_LABELS[c.id] ?? c.label}
+                      {CATEGORY_LABELS[c.id]?.[lang] ?? c.label}
                     </span>
                     <span className="text-xs text-muted">
-                      {countFor(c.id)} item
+                      {countFor(c.id)} {tr("item", "items")}
                     </span>
                   </span>
                 </Link>
@@ -249,17 +288,21 @@ export default function Home() {
       <div className="space-y-24 pt-16">
         <section
           className="mx-auto max-w-[1440px] px-4 md:px-8 xl:px-16"
-          aria-label="Produk unggulan"
+          aria-label={tr("Produk unggulan", "Featured products")}
         >
           <div className="mx-auto max-w-2xl text-center">
             <ScrollHeading
-              prefix="Produk"
-              serifWord="Unggulan"
+              prefix={tr("Produk", "Featured")}
+              serifWord={tr("Unggulan", "Products")}
               className="font-display text-3xl font-black md:text-4xl"
             />
             <MaskText
+              key={`feat-sub-${lang}`}
               as="p"
-              text="Pilihan terbaik dari kami untuk kebutuhan sekolah harian"
+              text={tr(
+                "Pilihan terbaik dari kami untuk kebutuhan sekolah harian",
+                "Our top uniform picks crafted for everyday school comfort",
+              )}
               className="mt-3 text-sm text-body"
             />
           </div>
@@ -290,24 +333,24 @@ export default function Home() {
                             aria-hidden="true"
                             className="pointer-events-none absolute bottom-3 left-3 z-20 inline-flex translate-y-3 items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-ink opacity-0 shadow-sm backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-y-0 group-hover:opacity-100"
                           >
-                            Lihat Detail
+                            {tr("Lihat Detail", "View Details")}
                           </span>
                         </>
                       }
                     >
                       <Image
                         src={f.image}
-                        alt={f.name}
+                        alt={f.name[lang]}
                         fill
                         sizes="25vw"
                         className="object-cover"
                       />
                     </HoverTiltMedia>
                     <span className="mt-3 block font-display text-lg font-extrabold text-ink underline-offset-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:underline">
-                      {f.name}
+                      {f.name[lang]}
                     </span>
                     <span className="mt-1 block text-xs text-muted">
-                      Ukuran: {sizeRange}
+                      {tr("Ukuran", "Sizes")}: {sizeRange}
                     </span>
                     <span className="mt-1 block text-ink">
                       {formatRupiah(prod.price)}
@@ -321,52 +364,54 @@ export default function Home() {
 
         <section
           className="mx-auto max-w-[1440px] px-4 md:px-8 xl:px-16"
-          aria-label="Kenapa beli di sini"
+          aria-label={tr("Kenapa beli di sini", "Why choose us")}
         >
           <ScrollHeading
-            prefix="Kenapa Beli"
-            serifWord="di Sini?"
+            prefix={tr("Kenapa Beli", "Why Choose")}
+            serifWord={tr("di Sini?", "Us?")}
             className="text-center font-display text-3xl font-extrabold md:text-4xl"
           />
           <ul className="mt-10 grid gap-6 md:grid-cols-3">
             {[
               {
-                title: "Bahan Awet Jahitan Kuat",
-                body: (
-                  <>
-                    Katun Oxford TC, drill dan rapih drill dipilih supaya adem,
-                    tidak mudah melar dan tahan dicuci berulang kali.
-                  </>
+                title: tr("Bahan Awet Jahitan Kuat", "Durable Fabrics & Strong Stitching"),
+                body: tr(
+                  "Katun Oxford TC, drill dan rapih drill dipilih supaya adem, tidak mudah melar dan tahan dicuci berulang kali.",
+                  "Breathable Oxford TC cotton and fine drill fabrics chosen to stay cool, keep their shape, and withstand weekly washes.",
                 ),
               },
               {
-                title: "Ukuran yang Pas",
-                body: (
-                  <>
-                    Tabel ukuran lengkap di setiap produk, plus{" "}
-                    <Link
-                      href="/panduan-ukuran"
-                      className="underline underline-offset-4"
-                    >
-                      panduan cara mengukur
-                    </Link>{" "}
-                    yang mudah diikuti.
-                  </>
-                ),
+                title: tr("Ukuran yang Pas", "Reliable, Consistent Sizing"),
+                body:
+                  lang === "en" ? (
+                    <>
+                      Complete size charts on every item, plus our{" "}
+                      <Link href="/#ukuran" className="underline underline-offset-4">
+                        measuring guide
+                      </Link>{" "}
+                      to help you pick the right fit.
+                    </>
+                  ) : (
+                    <>
+                      Tabel ukuran lengkap di setiap produk, plus{" "}
+                      <Link href="/#ukuran" className="underline underline-offset-4">
+                        panduan cara mengukur
+                      </Link>{" "}
+                      yang mudah diikuti.
+                    </>
+                  ),
               },
               {
-                title: "Pesan Mudah, Dikirim Cepat",
-                body: (
-                  <>
-                    Cukup pilih ukuran & jumlah, lalu pesan via WhatsApp.
-                    Pengiriman 2–5 hari kerja ke seluruh Indonesia.
-                  </>
+                title: tr("Pesan Mudah, Dikirim Cepat", "Easy Ordering, Fast Shipping"),
+                body: tr(
+                  "Cukup pilih ukuran & jumlah, lalu pesan via WhatsApp. Pengiriman 2–5 hari kerja ke seluruh Indonesia.",
+                  "Simply pick sizes & quantities and order via WhatsApp. Shipping takes 2–5 business days across Indonesia.",
                 ),
               },
             ].map((item, i) => (
               <ScrollCard key={item.title} index={i}>
                 <div className="flex h-full flex-col items-center gap-3 rounded-2xl border border-neutral-200 bg-soft p-8 text-center transition-transform duration-300 hover:-translate-y-1">
-                  <span className="font-display text-xl font-black">
+                  <span className="font-display text-xl font-black text-ink">
                     {item.title}
                   </span>
                   <p className="max-w-xs text-sm">{item.body}</p>
@@ -376,70 +421,15 @@ export default function Home() {
           </ul>
         </section>
 
-        <section
-          className="mx-auto max-w-[1440px] px-4 md:px-8 xl:px-16"
-          aria-label="Ukuran"
-        >
-          <div className="grid gap-8 md:grid-cols-2 md:items-center">
-            <div>
-              <ScrollHeading
-                prefix="Ukuran"
-                serifWord="yang Pas"
-                as="h3"
-                align="left"
-                className="font-display text-2xl font-black md:text-3xl"
-              />
-              <WordScrub
-                text="Kami menyediakan panduan ukuran untuk memastikan seragam Anda nyaman dipakai. Cek panduan lengkap kami untuk memilih ukuran yang tepat."
-                className="mt-4 text-sm leading-relaxed text-body md:text-base"
-              />
-              <Link
-                href="/panduan-ukuran"
-                className="mt-5 inline-block text-sm font-bold text-ink underline underline-offset-4"
-              >
-                Lihat panduan lengkap &rarr;
-              </Link>
-            </div>
-            <ScrollCard
-              as="div"
-              index={1}
-              className="flex w-full flex-col justify-center overflow-hidden rounded-2xl border border-neutral-200"
-            >
-              <table className="w-full text-center text-sm">
-                <thead className="bg-soft">
-                  <tr>
-                    <th className="px-4 py-3 font-bold text-ink">Ukuran</th>
-                    <th className="px-4 py-3 font-bold text-ink">24</th>
-                    <th className="px-4 py-3 font-bold text-ink">26</th>
-                    <th className="px-4 py-3 font-bold text-ink">28</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-t border-neutral-200">
-                    <td className="px-4 py-3 font-bold text-ink">Lebar Dada</td>
-                    <td className="px-4 py-3 text-muted">34cm</td>
-                    <td className="px-4 py-3 text-muted">36cm</td>
-                    <td className="px-4 py-3 text-muted">38cm</td>
-                  </tr>
-                  <tr className="border-t border-neutral-200">
-                    <td className="px-4 py-3 font-bold text-ink">Panjang Baju</td>
-                    <td className="px-4 py-3 text-muted">52cm</td>
-                    <td className="px-4 py-3 text-muted">54cm</td>
-                    <td className="px-4 py-3 text-muted">56cm</td>
-                  </tr>
-                </tbody>
-              </table>
-            </ScrollCard>
-          </div>
-        </section>
+        <UkuranSection />
 
         <section
           className="mx-auto max-w-[1440px] px-4 md:px-8 xl:px-16"
-          aria-label="Testimoni"
+          aria-label={tr("Testimoni", "Testimonials")}
         >
           <ScrollHeading
-            prefix="Testimoni"
-            serifWord="Pelanggan"
+            prefix={tr("Testimoni", "Customer")}
+            serifWord={tr("Pelanggan", "Reviews")}
             className="text-center font-display text-3xl font-extrabold md:text-4xl"
           />
           <ul className="mt-10 grid gap-6 md:grid-cols-3">
@@ -448,16 +438,19 @@ export default function Home() {
                 <div className="flex h-full flex-col rounded-2xl border border-neutral-200 p-8 transition-transform duration-300 hover:-translate-y-1">
                   <p className="flex-1 text-sm leading-relaxed">
                     {"\u201C"}
-                    {t.quote}
+                    {t.quote[lang]}
                     {"\u201D"}
                   </p>
                   <p className="mt-6 font-bold text-ink">{t.name}</p>
-                  <p className="text-xs text-muted">{t.role}</p>
+                  <p className="text-xs text-muted">{t.role[lang]}</p>
                 </div>
               </ScrollCard>
             ))}
           </ul>
         </section>
+
+        <TentangSection />
+        <KontakSection />
       </div>
     </>
   );

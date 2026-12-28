@@ -86,11 +86,11 @@ export default function AdminOverview() {
   const tooltipStyle = useMemo(
     () => ({
       borderRadius: 12,
-      border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
-      backgroundColor: isDark ? "#0f172a" : "#ffffff",
-      color: isDark ? "#f8fafc" : "#0f172a",
+      border: isDark ? "1px solid #272b36" : "1px solid #e2e8f0",
+      backgroundColor: isDark ? "#15171d" : "#ffffff",
+      color: isDark ? "#f5f5f4" : "#0f172a",
       boxShadow: isDark
-        ? "0 12px 28px -5px rgba(0, 0, 0, 0.55)"
+        ? "0 12px 28px -5px rgba(0, 0, 0, 0.65)"
         : "0 10px 25px -5px rgba(15, 23, 42, 0.12)",
       fontSize: 12,
       padding: "8px 12px",
@@ -99,7 +99,7 @@ export default function AdminOverview() {
   );
 
   const tooltipItemStyle = useMemo(
-    () => ({ color: isDark ? "#e2e8f0" : "#0f172a" }),
+    () => ({ color: isDark ? "#d4d4d8" : "#0f172a" }),
     [isDark],
   );
 

@@ -2,62 +2,90 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useMotion } from "./motion/SmoothScroll";
 import {
   BagIcon,
   ChevronDown,
   CloseIcon,
   MenuIcon,
+  MoonIcon,
   SearchIcon,
+  SunIcon,
   UserIcon,
 } from "./Icons";
-import { NAV_FALLBACK_CATEGORIES, TYPE_LABEL, type Category } from "@/data/catalog";
+import { NAV_FALLBACK_CATEGORIES, TYPE_LABEL, type Category, type GarmentType } from "@/data/catalog";
 import { SITE } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/CatalogContext";
+import { usePreferences } from "@/context/PreferencesContext";
 
-/* Semua link kategori navbar mengarah ke /kategori/[slug]; SD memakai halaman khusus, sisanya route dinamis. */
 const catHref = (id: string) => `/kategori/${id}`;
 
-const NAV = [
-  { label: "Beranda", href: "/" },
-  { label: "Kategori", href: "/kategori/semua", mega: true },
-  { label: "Ukuran", href: "/panduan-ukuran" },
-  { label: "Tentang", href: "/tentang-kami" },
-  { label: "Kontak", href: "/kontak" },
-];
+const TYPE_LABEL_EN: Partial<Record<GarmentType, string>> = {
+  kemeja: "Shirts",
+  blus: "Blouses",
+  celana: "Pants",
+  rok: "Skirts",
+  setelan: "Uniform Sets",
+  kaos: "Sports Tees",
+  batik: "Batik",
+  jaket: "Jackets",
+};
+
+const CAT_NAME_EN: Record<string, string> = {
+  sd: "Elementary (SD)",
+  smp: "Junior High (SMP)",
+  sma: "High School (SMA / SMK)",
+  pramuka: "Scouts, Sports & Batik",
+};
 
 export default function Header() {
   const { totalQty, wishlist, setSearchOpen } = useStore();
   const { user, ready: authReady } = useAuth();
   const { categories } = useCatalog();
+  const { isDark, toggleTheme, lang, setLang, tr } = usePreferences();
   const [mobile, setMobile] = useState(false);
   const [mobileSub, setMobileSub] = useState(false);
+  const pathname = usePathname();
+  const { scrollTo } = useMotion();
 
-  // Kategori navbar dari database; fallback statis selama katalog dimuat
-  // atau bila backend tidak dapat dihubungi, supaya menu tidak kosong.
+  const goTopIfHome = () => {
+    if (pathname === "/") scrollTo(0);
+  };
+
+  const navBase = [
+    { label: tr("Beranda", "Home"), href: "/" },
+    { label: tr("Kategori", "Categories"), href: "/kategori/semua", mega: true },
+    { label: tr("Ukuran", "Size Guide"), href: "/#ukuran" },
+    { label: tr("Tentang", "About"), href: "/#tentang" },
+    { label: tr("Kontak", "Contact"), href: "/#kontak" },
+  ];
+
   const uniformCats: Category[] = (
     categories.length > 0 ? categories : NAV_FALLBACK_CATEGORIES
   ).filter((c) => ["sd", "smp", "sma", "pramuka"].includes(c.id));
 
-  // Item "Dashboard" hanya dirender untuk admin yang sesi tervalidasi —
-  // user biasa dan pengunjung tidak melihatnya sama sekali.
   const navItems =
     authReady && user?.isAdmin
-      ? [...NAV, { label: "Dashboard", href: "/admin" }]
-      : NAV;
+      ? [...navBase, { label: "Dashboard", href: "/admin" }]
+      : navBase;
+
+  const categoryName = (c: Category) => (lang === "en" ? (CAT_NAME_EN[c.id] ?? c.name) : c.name);
+  const typeLabel = (t: GarmentType) =>
+    lang === "en" ? (TYPE_LABEL_EN[t] ?? TYPE_LABEL[t]) : TYPE_LABEL[t];
 
   return (
     <>
-      {/* Navbar langsung di puncak halaman (bar pengumuman dihapus) */}
-      <header className="sticky top-0 z-40 bg-white shadow-sm">
+      <header className="sticky top-0 z-40 border-b border-transparent bg-white shadow-sm dark:border-neutral-800">
         <div className="flex items-center px-4 py-1 md:px-8 xl:px-16">
-          <div className="flex flex-1 items-center gap-4">
+          <div className="flex flex-1 items-center gap-3 sm:gap-4">
             <button
               type="button"
               className="md:hidden"
-              aria-label="Buka menu"
+              aria-label={tr("Buka menu", "Open menu")}
               aria-expanded={mobile}
               onClick={() => setMobile(true)}
             >
@@ -65,10 +93,10 @@ export default function Header() {
             </button>
             <Link
               href="/"
+              onClick={goTopIfHome}
               className="flex items-center gap-2.5"
-              aria-label={`${SITE.name}, beranda`}
+              aria-label={`${SITE.name}, ${tr("beranda", "home")}`}
             >
-              {/* Logo lebar (1800x503) menggantikan kotak "SB" + teks merek */}
               <Image
                 src="/images/logo-buah-hati.svg"
                 alt=""
@@ -77,18 +105,28 @@ export default function Header() {
                 unoptimized
                 loading="eager"
                 fetchPriority="high"
-                className="h-9 w-auto md:h-10"
+                className="shop-logo-light h-9 w-auto md:h-10"
+              />
+              <Image
+                src="/images/logo-buah-hati-dark.svg"
+                alt=""
+                width={1800}
+                height={503}
+                unoptimized
+                loading="eager"
+                fetchPriority="high"
+                className="shop-logo-dark h-9 w-auto md:h-10"
               />
             </Link>
           </div>
 
           <nav
-            aria-label="Menu utama"
+            aria-label={tr("Menu utama", "Main menu")}
             className="hidden items-center gap-6 md:flex"
           >
             {navItems.map((item) =>
               item.mega ? (
-                <div key={item.label} className="group static">
+                <div key={item.href} className="group static">
                   <button
                     type="button"
                     className="flex items-center gap-1 py-6 text-[15px] text-ink"
@@ -109,7 +147,7 @@ export default function Header() {
                               href={catHref(c.id)}
                               className="font-display text-lg font-extrabold text-ink hover:underline"
                             >
-                              {c.name}
+                              {categoryName(c)}
                             </Link>
                             <ul className="mt-3 space-y-2 text-sm">
                               {types.map((t) => (
@@ -118,7 +156,7 @@ export default function Header() {
                                     href={`/kategori/${c.id}?tipe=${t}`}
                                     className="text-muted transition-colors duration-200 hover:text-ink"
                                   >
-                                    {TYPE_LABEL[t]}
+                                    {typeLabel(t)}
                                   </Link>
                                 </li>
                               ))}
@@ -131,8 +169,9 @@ export default function Header() {
                 </div>
               ) : (
                 <Link
-                  key={item.label}
+                  key={item.href}
                   href={item.href}
+                  onClick={item.href === "/" ? goTopIfHome : undefined}
                   className="py-6 text-[15px] text-ink hover:underline underline-offset-8"
                 >
                   {item.label}
@@ -141,17 +180,64 @@ export default function Header() {
             )}
           </nav>
 
-          <div className="flex flex-1 items-center justify-end gap-5 text-ink">
+          <div className="flex flex-1 items-center justify-end gap-3 text-ink sm:gap-4">
+            {/* Language Switcher (ID / EN) */}
+            <div
+              role="group"
+              aria-label={tr("Pilih bahasa", "Select language")}
+              className="hidden items-center rounded-full border border-neutral-200 bg-soft p-0.5 text-[11px] font-bold sm:inline-flex"
+            >
+              <button
+                type="button"
+                onClick={() => setLang("id")}
+                aria-pressed={lang === "id"}
+                className={`rounded-full px-2.5 py-1 transition-colors ${
+                  lang === "id" ? "bg-ink text-white" : "text-muted hover:text-ink"
+                }`}
+              >
+                ID
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                aria-pressed={lang === "en"}
+                className={`rounded-full px-2.5 py-1 transition-colors ${
+                  lang === "en" ? "bg-ink text-white" : "text-muted hover:text-ink"
+                }`}
+              >
+                EN
+              </button>
+            </div>
+
+            {/* Dark / Light Mode Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                isDark
+                  ? tr("Ubah ke mode terang", "Switch to light mode")
+                  : tr("Ubah ke mode gelap", "Switch to dark mode")
+              }
+              title={
+                isDark
+                  ? tr("Mode terang", "Light mode")
+                  : tr("Mode gelap", "Dark mode")
+              }
+              className="grid h-9 w-9 place-items-center rounded-full border border-neutral-200 bg-soft text-ink transition-colors hover:border-ink"
+            >
+              {isDark ? <SunIcon className="h-4 w-4 text-brand" /> : <MoonIcon className="h-4 w-4" />}
+            </button>
+
             <Link
               href={user ? (user.isAdmin ? "/admin" : "/akun") : "/login"}
               aria-label={
                 user
                   ? user.isAdmin
                     ? `Admin ${user.name}`
-                    : `Akun ${user.name}`
-                  : "Login / Daftar"
+                    : `${tr("Akun", "Account")} ${user.name}`
+                  : tr("Login / Daftar", "Sign in / Register")
               }
-              className="hidden md:flex items-center gap-1.5 transition-opacity duration-200 hover:opacity-60"
+              className="hidden items-center gap-1.5 transition-opacity duration-200 hover:opacity-60 md:flex"
             >
               <UserIcon className="h-6 w-6" />
               {authReady && user && (
@@ -167,7 +253,7 @@ export default function Header() {
             </Link>
             <button
               type="button"
-              aria-label="Cari produk"
+              aria-label={tr("Cari produk", "Search products")}
               onClick={() => setSearchOpen(true)}
               className="transition-opacity duration-200 hover:opacity-60"
             >
@@ -175,7 +261,7 @@ export default function Header() {
             </button>
             <Link
               href="/keranjang"
-              aria-label={`Tas belanja, ${totalQty} barang`}
+              aria-label={`${tr("Tas belanja", "Shopping bag")}, ${totalQty} ${tr("barang", "items")}`}
               className="relative transition-opacity duration-200 hover:opacity-60"
             >
               <BagIcon className="h-6 w-6" />
@@ -189,17 +275,18 @@ export default function Header() {
         </div>
       </header>
 
+      {/* Mobile Drawer */}
       <div
         className={`fixed inset-0 z-50 md:hidden ${mobile ? "visible pointer-events-auto" : "invisible pointer-events-none"}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Menu"
+        aria-label={tr("Menu", "Menu")}
         aria-hidden={!mobile}
       >
         <button
           type="button"
           className={`hp-overlay absolute inset-0 bg-black/50 transition-opacity duration-300 ${mobile ? "is-open visible opacity-100" : "invisible opacity-0"}`}
-          aria-label="Tutup menu"
+          aria-label={tr("Tutup menu", "Close menu")}
           tabIndex={mobile ? 0 : -1}
           onClick={() => setMobile(false)}
         />
@@ -212,19 +299,61 @@ export default function Header() {
             </span>
             <button
               type="button"
-              aria-label="Tutup menu"
+              aria-label={tr("Tutup menu", "Close menu")}
               tabIndex={mobile ? 0 : -1}
               onClick={() => setMobile(false)}
             >
               <CloseIcon className="h-6 w-6 text-ink" />
             </button>
           </div>
+
+          {/* Mobile Language & Theme Controls */}
+          <div className="flex items-center justify-between gap-3 border-b border-neutral-200 px-5 py-3">
+            <div
+              role="group"
+              aria-label={tr("Pilih bahasa", "Select language")}
+              className="inline-flex items-center rounded-full border border-neutral-200 bg-soft p-0.5 text-xs font-bold"
+            >
+              <button
+                type="button"
+                tabIndex={mobile ? 0 : -1}
+                onClick={() => setLang("id")}
+                aria-pressed={lang === "id"}
+                className={`rounded-full px-3 py-1 transition-colors ${
+                  lang === "id" ? "bg-ink text-white" : "text-muted"
+                }`}
+              >
+                Indonesia
+              </button>
+              <button
+                type="button"
+                tabIndex={mobile ? 0 : -1}
+                onClick={() => setLang("en")}
+                aria-pressed={lang === "en"}
+                className={`rounded-full px-3 py-1 transition-colors ${
+                  lang === "en" ? "bg-ink text-white" : "text-muted"
+                }`}
+              >
+                English
+              </button>
+            </div>
+            <button
+              type="button"
+              tabIndex={mobile ? 0 : -1}
+              onClick={toggleTheme}
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-soft px-3 py-1.5 text-xs font-semibold text-ink"
+            >
+              {isDark ? <SunIcon className="h-4 w-4 text-brand" /> : <MoonIcon className="h-4 w-4" />}
+              <span>{isDark ? tr("Terang", "Light") : tr("Gelap", "Dark")}</span>
+            </button>
+          </div>
+
           <nav
             className={`hp-drawer-content flex-1 overflow-y-auto px-5 py-2 text-ink transition-opacity duration-600 ${mobile ? "opacity-100" : "opacity-0"}`}
           >
             {navItems.map((item) =>
               item.mega ? (
-                <div key={item.label} className="border-b border-neutral-100">
+                <div key={item.href} className="border-b border-neutral-100">
                   <button
                     type="button"
                     className="flex w-full items-center justify-between py-4 text-left text-base"
@@ -250,7 +379,7 @@ export default function Header() {
                             tabIndex={mobile && mobileSub ? 0 : -1}
                             onClick={() => setMobile(false)}
                           >
-                            Semua seragam
+                            {tr("Semua seragam", "All uniforms")}
                           </Link>
                         </li>
                         {uniformCats.map((c) => (
@@ -260,7 +389,7 @@ export default function Header() {
                               tabIndex={mobile && mobileSub ? 0 : -1}
                               onClick={() => setMobile(false)}
                             >
-                              {c.name}
+                              {categoryName(c)}
                             </Link>
                           </li>
                         ))}
@@ -270,10 +399,13 @@ export default function Header() {
                 </div>
               ) : (
                 <Link
-                  key={item.label}
+                  key={item.href}
                   href={item.href}
                   tabIndex={mobile ? 0 : -1}
-                  onClick={() => setMobile(false)}
+                  onClick={() => {
+                    setMobile(false);
+                    if (item.href === "/") goTopIfHome();
+                  }}
                   className="block border-b border-neutral-100 py-4 text-base"
                 >
                   {item.label}
@@ -289,7 +421,7 @@ export default function Header() {
               tabIndex={mobile ? 0 : -1}
               onClick={() => setMobile(false)}
             >
-              {user?.isAdmin ? "Admin Panel" : "Akun"}
+              {user?.isAdmin ? "Admin Panel" : tr("Akun", "Account")}
             </Link>
             <Link
               href="/wishlist"
