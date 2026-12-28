@@ -987,7 +987,7 @@ export default function UserDashboard() {
         <div className="mt-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <nav
             aria-label={tr("Navigasi halaman akun", "Account navigation")}
-            className="inline-flex w-full rounded-full border border-neutral-200 bg-white p-1.5 sm:w-auto"
+            className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-2xl border border-neutral-200 bg-white p-1.5 sm:inline-flex sm:w-auto sm:rounded-full"
           >
             {(
               [
@@ -1018,7 +1018,7 @@ export default function UserDashboard() {
                   type="button"
                   onClick={() => setActiveTab(item.key)}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-colors sm:flex-initial sm:px-5 ${
+                  className={`flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors sm:rounded-full sm:px-5 ${
                     active
                       ? "bg-ink text-white"
                       : "text-body hover:bg-[#f7f6f2] hover:text-ink"

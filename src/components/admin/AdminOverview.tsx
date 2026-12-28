@@ -15,7 +15,7 @@ import {
   YAxis,
 } from "recharts";
 import { formatRupiah } from "@/lib/site";
-import { formatShortDate } from "@/lib/orderUi";
+import { formatShortDate, getOrderStatusLabel } from "@/lib/orderUi";
 import {
   computeDailyStats,
   computeOrderCounts,
@@ -23,6 +23,7 @@ import {
   useAdminOrders,
 } from "@/lib/adminStats";
 import { useAdminTheme } from "@/context/AdminThemeContext";
+import { usePreferences } from "@/context/PreferencesContext";
 import OrderStatusBadge from "@/components/OrderStatusBadge";
 import {
   ArrowRightIcon,
@@ -69,10 +70,11 @@ const KPI_TONE_CLASSES: Record<
 export default function AdminOverview() {
   const { orders, loading, refreshing, error, setError, refresh } = useAdminOrders();
   const { isDark } = useAdminTheme();
+  const { lang, tr } = usePreferences();
 
   const counts = useMemo(() => computeOrderCounts(orders), [orders]);
-  const slices = useMemo(() => computeStatusSlices(orders), [orders]);
-  const daily = useMemo(() => computeDailyStats(orders, 14), [orders]);
+  const slices = useMemo(() => computeStatusSlices(orders, lang), [orders, lang]);
+  const daily = useMemo(() => computeDailyStats(orders, 14, lang), [orders, lang]);
   const recentOrders = useMemo(() => {
     if (!orders) return [];
     return [...orders]
@@ -115,7 +117,7 @@ export default function AdminOverview() {
           <button
             type="button"
             onClick={() => setError(null)}
-            aria-label="Tutup error"
+            aria-label={tr("Tutup error", "Dismiss error")}
             className="ml-4 rounded-lg p-1 text-rose-700 hover:bg-rose-100 hover:text-rose-950 dark:text-rose-300 dark:hover:bg-rose-500/20 dark:hover:text-white"
           >
             <CloseIcon className="h-4 w-4" />
@@ -127,10 +129,13 @@ export default function AdminOverview() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-50">
-            Ringkasan Penjualan & Pesanan
+            {tr("Ringkasan Penjualan & Pesanan", "Sales & Order Summary")}
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Pantau antrean konfirmasi stok, tagihan siap bayar, dan pemasukan lunas secara real-time.
+            {tr(
+              "Pantau antrean konfirmasi stok, tagihan siap bayar, dan pemasukan lunas secara real-time.",
+              "Track pending stock confirmations, invoices ready for payment, and paid revenue in real time.",
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -141,74 +146,78 @@ export default function AdminOverview() {
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
           >
             <RefreshIcon className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            {refreshing || loading ? "Memuat..." : "Segarkan"}
+            {refreshing || loading ? tr("Memuat...", "Loading...") : tr("Segarkan", "Refresh")}
           </button>
           <Link
             href="/admin/pesanan"
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm shadow-indigo-600/20 transition-all hover:bg-indigo-700 dark:bg-indigo-500 dark:shadow-indigo-500/20 dark:hover:bg-indigo-600"
           >
-            Kelola Pesanan <ArrowRightIcon className="h-3.5 w-3.5" />
+            {tr("Kelola Pesanan", "Manage Orders")} <ArrowRightIcon className="h-3.5 w-3.5" />
           </Link>
         </div>
       </div>
 
       {/* KPI cards */}
-      <section aria-label="Ringkasan" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label={tr("Ringkasan", "Summary")} className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           href="/admin/pesanan?status=PENDING"
-          label="Perlu Diproses"
+          label={tr("Perlu Diproses", "Needs Action")}
           value={loading ? "–" : String(counts.PENDING)}
-          hint="Menunggu konfirmasi admin"
+          hint={tr("Menunggu konfirmasi admin", "Awaiting admin confirmation")}
           icon={<ClockIcon className="h-5 w-5" />}
           tone="amber"
           highlight={counts.PENDING > 0}
-          badgeText={counts.PENDING > 0 ? "Perlu aksi" : undefined}
+          badgeText={counts.PENDING > 0 ? tr("Perlu aksi", "Action needed") : undefined}
         />
         <KpiCard
           href="/admin/pesanan?status=CONFIRMED"
-          label="Siap Bayar"
+          label={tr("Siap Bayar", "Ready to Pay")}
           value={loading ? "–" : String(counts.CONFIRMED)}
-          hint={`Potensi ${formatRupiah(counts.confirmedValue)}`}
+          hint={tr(`Potensi ${formatRupiah(counts.confirmedValue)}`, `Potential ${formatRupiah(counts.confirmedValue)}`)}
           icon={<WalletIcon className="h-5 w-5" />}
           tone="indigo"
         />
         <KpiCard
           href="/admin/pesanan?status=PAID"
-          label="Omzet Lunas"
+          label={tr("Omzet Lunas", "Paid Revenue")}
           value={loading ? "–" : formatRupiah(counts.paidRevenue)}
-          hint={`${counts.PAID} pesanan terbayar`}
+          hint={tr(`${counts.PAID} pesanan terbayar`, `${counts.PAID} paid orders`)}
           icon={<CheckCircleIcon className="h-5 w-5" />}
           tone="emerald"
           valueClass="text-xl sm:text-2xl"
         />
         <KpiCard
           href="/admin/pesanan"
-          label="Total Pesanan"
+          label={tr("Total Pesanan", "Total Orders")}
           value={loading ? "–" : String(counts.ALL)}
-          hint={`${counts.totalQty} pcs aktif${counts.REJECTED > 0 ? ` · ${counts.REJECTED} ditolak` : ""}`}
+          hint={
+            lang === "en"
+              ? `${counts.totalQty} active pcs${counts.REJECTED > 0 ? ` · ${counts.REJECTED} rejected` : ""}`
+              : `${counts.totalQty} pcs aktif${counts.REJECTED > 0 ? ` · ${counts.REJECTED} ditolak` : ""}`
+          }
           icon={<BagIcon className="h-5 w-5" />}
           tone="sky"
         />
       </section>
 
       {/* Charts */}
-      <section aria-label="Grafik pesanan" className="grid grid-cols-1 gap-5 xl:grid-cols-[2fr_3fr]">
+      <section aria-label={tr("Grafik pesanan", "Order charts")} className="grid grid-cols-1 gap-5 xl:grid-cols-[2fr_3fr]">
         {/* Donut: status breakdown */}
         <div className="rounded-2xl border border-admin-line bg-white p-6 shadow-2xs transition-colors dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                Distribusi Status
+                {tr("Distribusi Status", "Status Distribution")}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Proporsi seluruh pesanan masuk
+                {tr("Proporsi seluruh pesanan masuk", "Breakdown of all incoming orders")}
               </p>
             </div>
             <button
               type="button"
               disabled={refreshing || loading}
               onClick={refresh}
-              aria-label="Segarkan data"
+              aria-label={tr("Segarkan data", "Refresh data")}
               className="rounded-xl border border-slate-200 p-1.5 text-slate-500 transition-colors hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-600 disabled:opacity-50 dark:border-slate-700 dark:text-slate-400 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
             >
               <RefreshIcon className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
@@ -217,11 +226,11 @@ export default function AdminOverview() {
 
           {loading ? (
             <div className="flex h-64 items-center justify-center text-sm text-slate-400 dark:text-slate-500">
-              Memuat grafik...
+              {tr("Memuat grafik...", "Loading chart...")}
             </div>
           ) : totalSlices === 0 ? (
             <div className="flex h-64 items-center justify-center text-sm text-slate-400 dark:text-slate-500">
-              Belum ada pesanan masuk.
+              {tr("Belum ada pesanan masuk.", "No orders yet.")}
             </div>
           ) : (
             <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row">
@@ -247,7 +256,10 @@ export default function AdminOverview() {
                     <Tooltip
                       contentStyle={tooltipStyle}
                       itemStyle={tooltipItemStyle}
-                      formatter={(value) => [`${value} pesanan`, ""]}
+                      formatter={(value) => [
+                        lang === "en" ? `${value} orders` : `${value} pesanan`,
+                        "",
+                      ]}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -306,21 +318,24 @@ export default function AdminOverview() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                Tren Pesanan 14 Hari Terakhir
+                {tr("Tren Pesanan 14 Hari Terakhir", "14-Day Order Trend")}
               </h2>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Volume pesanan aktif harian (tidak termasuk yang ditolak)
+                {tr(
+                  "Volume pesanan aktif harian (tidak termasuk yang ditolak)",
+                  "Daily active order volume (excluding rejected orders)",
+                )}
               </p>
             </div>
             {!loading && (
               <span className="rounded-full bg-indigo-50 px-3 py-1 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-200/70 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30">
-                {last14OrdersCount} pesanan
+                {lang === "en" ? `${last14OrdersCount} orders` : `${last14OrdersCount} pesanan`}
               </span>
             )}
           </div>
           {loading ? (
             <div className="flex h-64 items-center justify-center text-sm text-slate-400 dark:text-slate-500">
-              Memuat grafik...
+              {tr("Memuat grafik...", "Loading chart...")}
             </div>
           ) : (
             <div className="mt-5 h-64">
@@ -352,7 +367,10 @@ export default function AdminOverview() {
                     contentStyle={tooltipStyle}
                     itemStyle={tooltipItemStyle}
                     labelStyle={{ color: isDark ? "#94a3b8" : "#64748b", marginBottom: 2 }}
-                    formatter={(value) => [`${value} pesanan`, "Pesanan baru"]}
+                    formatter={(value) => [
+                      lang === "en" ? `${value} orders` : `${value} pesanan`,
+                      tr("Pesanan baru", "New orders"),
+                    ]}
                   />
                   <Bar
                     dataKey="orders"
@@ -369,40 +387,42 @@ export default function AdminOverview() {
 
       {/* Recent orders */}
       <section
-        aria-label="Pesanan terbaru"
+        aria-label={tr("Pesanan terbaru", "Recent orders")}
         className="overflow-hidden rounded-2xl border border-admin-line bg-white shadow-2xs transition-colors dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="flex items-center justify-between border-b border-admin-line bg-slate-50/70 px-6 py-4 dark:border-slate-800 dark:bg-slate-800/50">
           <div>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">Pesanan Terbaru</h2>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-slate-50">
+              {tr("Pesanan Terbaru", "Recent Orders")}
+            </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              8 transaksi terakhir yang masuk ke toko
+              {tr("8 transaksi terakhir yang masuk ke toko", "Latest 8 transactions placed in the store")}
             </p>
           </div>
           <Link
             href="/admin/pesanan"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-indigo-600 transition-colors hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-indigo-400 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
           >
-            Kelola Semua <ArrowRightIcon className="h-3.5 w-3.5" />
+            {tr("Kelola Semua", "Manage All")} <ArrowRightIcon className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         {loading ? (
           <div className="py-14 text-center text-sm text-slate-400 dark:text-slate-500">
-            Memuat data pesanan...
+            {tr("Memuat data pesanan...", "Loading orders...")}
           </div>
         ) : recentOrders.length === 0 ? (
           <div className="py-14 text-center text-sm text-slate-400 dark:text-slate-500">
-            Belum ada pesanan masuk.
+            {tr("Belum ada pesanan masuk.", "No orders yet.")}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-admin-line bg-slate-50/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800/30 dark:text-slate-400">
-                  <th className="px-6 py-3">Kode</th>
-                  <th className="px-6 py-3">Pelanggan</th>
-                  <th className="px-6 py-3">Tanggal</th>
+                  <th className="px-6 py-3">{tr("Kode", "Code")}</th>
+                  <th className="px-6 py-3">{tr("Pelanggan", "Customer")}</th>
+                  <th className="px-6 py-3">{tr("Tanggal", "Date")}</th>
                   <th className="px-6 py-3">Status</th>
                   <th className="px-6 py-3 text-right">Total</th>
                 </tr>
@@ -415,7 +435,7 @@ export default function AdminOverview() {
                   >
                     <td className="px-6 py-3.5">
                       <Link
-                        href="/admin/pesanan"
+                        href={`/admin/pesanan?order=${o.id}`}
                         className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-800 transition-colors group-hover:bg-indigo-100 group-hover:text-indigo-800 dark:bg-slate-800 dark:text-slate-200 dark:group-hover:bg-indigo-500/20 dark:group-hover:text-indigo-300"
                       >
                         {o.code}
@@ -428,10 +448,13 @@ export default function AdminOverview() {
                       )}
                     </td>
                     <td className="px-6 py-3.5 text-xs text-slate-500 dark:text-slate-400">
-                      {formatShortDate(o.createdAt)}
+                      {formatShortDate(o.createdAt, lang)}
                     </td>
                     <td className="px-6 py-3.5">
-                      <OrderStatusBadge status={o.status} label={o.statusLabel} />
+                      <OrderStatusBadge
+                        status={o.status}
+                        label={getOrderStatusLabel(o.status, lang, "admin")}
+                      />
                     </td>
                     <td className="px-6 py-3.5 text-right font-bold tabular-nums text-slate-900 dark:text-slate-100">
                       {formatRupiah(o.total)}

@@ -212,12 +212,12 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
 
       <Section title={tr("Harga", "Price")}>
         <div className="flex items-center gap-2 text-sm">
-          <label className="flex-1"><span className="sr-only">{tr("Harga minimum", "Minimum price")}</span>
-            <input type="number" min={0} max={effMax} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value) || 0, effMax))} className="w-full border border-neutral-300 bg-white px-2 py-2 text-ink" />
+          <label className="min-w-0 flex-1"><span className="sr-only">{tr("Harga minimum", "Minimum price")}</span>
+            <input type="number" min={0} max={effMax} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value) || 0, effMax))} className="w-full min-w-0 border border-neutral-300 bg-white px-2 py-2 text-ink" />
           </label>
           <span>-</span>
-          <label className="flex-1"><span className="sr-only">{tr("Harga maksimum", "Maximum price")}</span>
-            <input type="number" min={min} max={maxPrice} step={5000} value={effMax} onChange={(e) => setMax(Math.max(Number(e.target.value) || 0, min))} className="w-full border border-neutral-300 bg-white px-2 py-2 text-ink" />
+          <label className="min-w-0 flex-1"><span className="sr-only">{tr("Harga maksimum", "Maximum price")}</span>
+            <input type="number" min={min} max={maxPrice} step={5000} value={effMax} onChange={(e) => setMax(Math.max(Number(e.target.value) || 0, min))} className="w-full min-w-0 border border-neutral-300 bg-white px-2 py-2 text-ink" />
           </label>
         </div>
         <div className="dual-range mt-5">
@@ -282,8 +282,8 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
       </nav>
 
       <div className="flex flex-wrap items-end justify-between gap-4 pb-6 pt-6 md:pt-10">
-        <div>
-          <h1 className="font-display text-4xl font-black md:text-5xl">{title}</h1>
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl font-black sm:text-4xl md:text-5xl">{title}</h1>
           <p className="mt-1 text-sm">
             {result.length} {tr("produk", "products")}
             {cat && lang === "id" ? `. ${cat.blurb}` : ""}
@@ -309,10 +309,10 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
         </div>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-[240px_1fr]">
+      <div className="grid gap-6 md:grid-cols-[224px_1fr] lg:grid-cols-[240px_1fr] lg:gap-8">
         <aside className="hidden md:block" aria-label="Filter">{filters}</aside>
 
-        <div>
+        <div className="min-w-0">
           {active > 0 && (
             <div className="mb-5 flex flex-wrap items-center gap-2 text-xs">
               {[...colors].map((v) => <Chip key={v} label={v} removePrefix={removePrefix} onRemove={() => setColors(toggle(colors, v))} />)}

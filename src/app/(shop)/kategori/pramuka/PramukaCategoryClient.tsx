@@ -140,11 +140,11 @@ export default function PramukaCategoryClient() {
           </span>
         </nav>
 
-        <div className="mt-5 flex items-start justify-between gap-4">
-          <h1 className="font-display text-3xl font-bold leading-tight text-ink md:text-[2.75rem]">
+        <div className="mt-5 flex flex-col gap-1.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+          <h1 className="font-display text-2xl font-bold leading-tight text-ink sm:text-3xl md:text-[2.75rem]">
             {tr("Pramuka, Olahraga & Batik", "Scouts, Sports & Batik")}
           </h1>
-          <span className="shrink-0 whitespace-nowrap pt-2 text-sm text-neutral-500">
+          <span className="shrink-0 whitespace-nowrap text-sm text-neutral-500">
             {result.length} {tr("produk", "products")}
           </span>
         </div>
@@ -166,7 +166,7 @@ export default function PramukaCategoryClient() {
           <ChevronDown className={`h-4 w-4 transition-transform ${showFilter ? "rotate-180" : ""}`} />
         </button>
 
-        <div className="mt-6 grid gap-6 md:grid-cols-[256px_1fr] lg:gap-8">
+        <div className="mt-6 grid gap-6 md:grid-cols-[224px_1fr] lg:grid-cols-[256px_1fr] lg:gap-8">
           <aside
             aria-label={tr("Filter produk", "Filter products")}
             className={`${showFilter ? "block" : "hidden"} h-fit rounded-xl border border-neutral-200 bg-white p-6 md:block`}
@@ -258,7 +258,7 @@ export default function PramukaCategoryClient() {
             </FilterGroup>
           </aside>
 
-          <section aria-label={tr("Daftar produk", "Product list")}>
+          <section className="min-w-0" aria-label={tr("Daftar produk", "Product list")}>
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div className="flex flex-wrap items-center gap-2">
                 {[...subGroups].map((sg) => (

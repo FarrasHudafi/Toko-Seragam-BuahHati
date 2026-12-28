@@ -80,11 +80,11 @@ export default function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-transparent bg-white shadow-sm dark:border-neutral-800">
-        <div className="flex items-center px-4 py-1 md:px-8 xl:px-16">
-          <div className="flex flex-1 items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-2 px-3 py-1.5 sm:px-4 md:px-8 lg:py-1 xl:px-16">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-4">
             <button
               type="button"
-              className="md:hidden"
+              className="shrink-0 p-1 lg:hidden"
               aria-label={tr("Buka menu", "Open menu")}
               aria-expanded={mobile}
               onClick={() => setMobile(true)}
@@ -94,7 +94,7 @@ export default function Header() {
             <Link
               href="/"
               onClick={goTopIfHome}
-              className="flex items-center gap-2.5"
+              className="flex shrink-0 items-center gap-2.5"
               aria-label={`${SITE.name}, ${tr("beranda", "home")}`}
             >
               <Image
@@ -105,7 +105,7 @@ export default function Header() {
                 unoptimized
                 loading="eager"
                 fetchPriority="high"
-                className="shop-logo-light h-9 w-auto md:h-10"
+                className="shop-logo-light h-8 w-auto sm:h-9 lg:h-10"
               />
               <Image
                 src="/images/logo-buah-hati-dark.svg"
@@ -115,27 +115,27 @@ export default function Header() {
                 unoptimized
                 loading="eager"
                 fetchPriority="high"
-                className="shop-logo-dark h-9 w-auto md:h-10"
+                className="shop-logo-dark h-8 w-auto sm:h-9 lg:h-10"
               />
             </Link>
           </div>
 
           <nav
             aria-label={tr("Menu utama", "Main menu")}
-            className="hidden items-center gap-6 md:flex"
+            className="hidden shrink-0 items-center gap-4 lg:flex xl:gap-6"
           >
             {navItems.map((item) =>
               item.mega ? (
                 <div key={item.href} className="group static">
                   <button
                     type="button"
-                    className="flex items-center gap-1 py-6 text-[15px] text-ink"
+                    className="flex items-center gap-1 whitespace-nowrap py-6 text-[14px] text-ink xl:text-[15px]"
                   >
                     {item.label}
                     <ChevronDown className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-180" />
                   </button>
                   <div className="hp-mega-nav invisible absolute inset-x-0 top-full -translate-y-1.5 border-t border-neutral-200 bg-white opacity-0 shadow-[0_12px_24px_-12px_rgba(0,0,0,0.25)] transition-all duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-                    <div className="mx-auto grid max-w-7xl grid-cols-4 gap-8 px-8 py-8">
+                    <div className="mx-auto grid max-w-7xl grid-cols-4 gap-6 px-8 py-8 xl:gap-8">
                       {uniformCats.map((c) => {
                         const types =
                           c.id === "pramuka"
@@ -172,7 +172,7 @@ export default function Header() {
                   key={item.href}
                   href={item.href}
                   onClick={item.href === "/" ? goTopIfHome : undefined}
-                  className="py-6 text-[15px] text-ink hover:underline underline-offset-8"
+                  className="whitespace-nowrap py-6 text-[14px] text-ink hover:underline underline-offset-8 xl:text-[15px]"
                 >
                   {item.label}
                 </Link>
@@ -180,7 +180,7 @@ export default function Header() {
             )}
           </nav>
 
-          <div className="flex flex-1 items-center justify-end gap-3 text-ink sm:gap-4">
+          <div className="flex flex-1 items-center justify-end gap-2.5 text-ink sm:gap-3.5 xl:gap-4">
             {/* Language Switcher (ID / EN) */}
             <div
               role="group"
@@ -237,16 +237,16 @@ export default function Header() {
                     : `${tr("Akun", "Account")} ${user.name}`
                   : tr("Login / Daftar", "Sign in / Register")
               }
-              className="hidden items-center gap-1.5 transition-opacity duration-200 hover:opacity-60 md:flex"
+              className="hidden shrink-0 items-center gap-1.5 transition-opacity duration-200 hover:opacity-60 lg:flex"
             >
               <UserIcon className="h-6 w-6" />
               {authReady && user && (
-                <span className="max-w-[90px] truncate text-xs font-medium">
+                <span className="hidden max-w-[90px] truncate text-xs font-medium xl:inline">
                   {user.name.split(" ")[0]}
                 </span>
               )}
               {authReady && user?.isAdmin && (
-                <span className="bg-brand px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink">
+                <span className="hidden bg-brand px-1.5 py-0.5 text-[10px] font-bold uppercase text-ink xl:inline">
                   Admin
                 </span>
               )}
@@ -275,9 +275,9 @@ export default function Header() {
         </div>
       </header>
 
-      {/* Mobile Drawer */}
+      {/* Mobile & Tablet Drawer */}
       <div
-        className={`fixed inset-0 z-50 md:hidden ${mobile ? "visible pointer-events-auto" : "invisible pointer-events-none"}`}
+        className={`fixed inset-0 z-50 lg:hidden ${mobile ? "visible pointer-events-auto" : "invisible pointer-events-none"}`}
         role="dialog"
         aria-modal="true"
         aria-label={tr("Menu", "Menu")}

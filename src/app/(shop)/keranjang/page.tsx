@@ -223,14 +223,14 @@ export default function CartPage() {
           <section aria-label="Isi tas">
             <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
               {lines.map((l) => (
-                <li key={`${l.slug}|${l.color}|${l.size}`} className="flex gap-4 py-5">
-                  <Link href={`/produk/${l.slug}`} className="block h-28 w-28 shrink-0 overflow-hidden">
+                <li key={`${l.slug}|${l.color}|${l.size}`} className="flex gap-3 py-5 sm:gap-4">
+                  <Link href={`/produk/${l.slug}`} className="block h-20 w-20 shrink-0 overflow-hidden sm:h-28 sm:w-28">
                     <ProductImage product={l.product} color={l.color} />
                   </Link>
-                  <div className="flex flex-1 flex-col text-sm">
-                    <div className="flex justify-between gap-4">
+                  <div className="flex min-w-0 flex-1 flex-col text-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                       <Link href={`/produk/${l.slug}`} className="font-medium text-ink hover:underline">{l.product.name}</Link>
-                      <span className="font-bold text-ink">{formatRupiah(l.product.price * l.qty)}</span>
+                      <span className="shrink-0 font-bold text-ink">{formatRupiah(l.product.price * l.qty)}</span>
                     </div>
                     <p className="mt-1 text-muted">{l.color} / Ukuran {l.size}</p>
                     <div className="mt-auto flex items-center justify-between pt-3">
@@ -293,14 +293,14 @@ export default function CartPage() {
         <section aria-label="Isi tas">
           <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
             {lines.map((l) => (
-              <li key={`${l.slug}|${l.color}|${l.size}`} className="flex gap-4 py-5">
-                <Link href={`/produk/${l.slug}`} className="block h-28 w-28 shrink-0 overflow-hidden">
+              <li key={`${l.slug}|${l.color}|${l.size}`} className="flex gap-3 py-5 sm:gap-4">
+                <Link href={`/produk/${l.slug}`} className="block h-20 w-20 shrink-0 overflow-hidden sm:h-28 sm:w-28">
                   <ProductImage product={l.product} color={l.color} />
                 </Link>
-                <div className="flex flex-1 flex-col text-sm">
-                  <div className="flex justify-between gap-4">
+                <div className="flex min-w-0 flex-1 flex-col text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                     <Link href={`/produk/${l.slug}`} className="font-medium text-ink hover:underline">{l.product.name}</Link>
-                    <span className="font-bold text-ink">{formatRupiah(l.product.price * l.qty)}</span>
+                    <span className="shrink-0 font-bold text-ink">{formatRupiah(l.product.price * l.qty)}</span>
                   </div>
                   <p className="mt-1 text-muted">{l.color} / Ukuran {l.size}</p>
                   <p className="text-muted">{formatRupiah(l.product.price)} per pcs</p>

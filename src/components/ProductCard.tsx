@@ -34,7 +34,7 @@ export default function ProductCard({
   const extra = product.sizes.length - shownSizes.length;
 
   return (
-    <article className={`hp-card group relative flex transition-transform duration-550 ease-in-out ${list ? "gap-6" : "hp-card-scale flex-col hover:scale-105"}`}>
+    <article className={`hp-card group relative flex transition-transform duration-550 ease-in-out ${list ? "gap-4 sm:gap-6" : "flex-col md:hover:scale-[1.03]"}`}>
       <div className={`relative ${list ? "w-44 shrink-0 sm:w-56" : ""}`}>
         <Link href={`/produk/${product.slug}`} className="relative block aspect-square overflow-hidden bg-soft" aria-label={product.name}>
           <div className="hp-card-main-img h-full w-full transition-opacity duration-500 group-hover:opacity-0">
@@ -62,7 +62,7 @@ export default function ProductCard({
         </button>
       </div>
 
-      <div className={`${list ? "flex-1" : "mt-3"} text-sm`}>
+      <div className={`${list ? "min-w-0 flex-1" : "mt-3"} text-sm`}>
         <Link href={`/produk/${product.slug}`} className={`block text-ink hover:underline ${caps ? "text-xs font-medium uppercase tracking-[0.12em]" : ""}`}>
           {product.name}
         </Link>

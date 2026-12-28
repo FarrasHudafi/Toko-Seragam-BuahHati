@@ -74,8 +74,8 @@ export default function ProductView({ slug }: { slug: string }) {
   const waText = `Halo ${SITE.name}, saya ingin memesan:\n${product.name}\nWarna: ${activeColor}\nUkuran: ${size ?? "(belum dipilih)"}\nJumlah: ${qty}\nTotal: ${formatRupiah(product.price * qty)}\n\nMohon konfirmasi stok dan ongkir.`;
 
   return (
-    <div data-cc-animate="" className="mx-auto max-w-6xl px-4 pb-8 md:px-8">
-      <nav aria-label="Breadcrumb" className="py-4 text-xs uppercase text-muted">
+    <div data-cc-animate="" className="mx-auto max-w-6xl overflow-x-clip px-4 pb-8 md:px-8">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-y-1 py-4 text-xs uppercase text-muted">
         <Link href="/" className="hover:text-ink">Beranda</Link> <span className="mx-1">/</span>
         {cat && (<><Link href={`/kategori/${cat.id}`} className="hover:text-ink">{cat.name}</Link> <span className="mx-1">/</span></>)}
         <span className="text-ink">{product.name}</span>

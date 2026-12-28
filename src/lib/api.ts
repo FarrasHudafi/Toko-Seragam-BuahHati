@@ -65,6 +65,8 @@ export type OrderStatus = "PENDING" | "CONFIRMED" | "PAID" | "REJECTED";
 
 export interface OrderDTO {
   id: number;
+  userId?: number;
+  userEmail?: string;
   code: string;
   status: OrderStatus;
   statusLabel: string;
@@ -180,6 +182,145 @@ export async function fetchMe(): Promise<User | null> {
     return res.user;
   } catch {
     return null;
+  }
+}
+
+export async function updateMe(name: string): Promise<User> {
+  const res = await _request<{ user: User }>("/api/auth/me", {
+    method: "PATCH",
+    body: JSON.stringify({ name }),
+  });
+  return res.user;
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  return _request<{ message: string }>("/api/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
+/* ── Admin customers ────────────────────────────────────────────────── */
+
+export interface CustomerOrderSummaryDTO {
+  id: number;
+  code: string;
+  status: OrderStatus;
+  statusLabel: string;
+  total: number;
+  ongkir: number | null;
+  createdAt: string;
+  itemCount: number;
+}
+
+export interface AdminCustomerDTO {
+  id: number;
+  email: string;
+  name: string;
+  role: "customer" | "admin";
+  isAdmin: boolean;
+  isActive: boolean;
+  dateJoined: string | null;
+  lastLogin: string | null;
+  orderCount: number;
+  paidCount: number;
+  pendingCount: number;
+  confirmedCount: number;
+  rejectedCount: number;
+  totalSpent: number;
+  totalPcs: number;
+  lastOrderAt: string | null;
+  latestPhone: string;
+  latestSchool: string;
+  latestAddress: string;
+  recentOrders: CustomerOrderSummaryDTO[];
+}
+
+export async function adminListCustomers(): Promise<AdminCustomerDTO[]> {
+  const res = await _request<{ customers: AdminCustomerDTO[] }>("/api/auth/admin/customers/");
+  return res.customers;
+}
+
+export async function adminUpdateCustomer(
+  userId: number,
+  patch: { name?: string; isActive?: boolean; role?: "customer" | "admin" },
+): Promise<AdminCustomerDTO> {
+  const res = await _request<{ customer: AdminCustomerDTO }>(
+    `/api/auth/admin/customers/${userId}/`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+    },
+  );
+  return res.customer;
+}
+
+/* ── Store settings ─────────────────────────────────────────────────── */
+
+export interface StoreSettingsDTO {
+  name: string;
+  tagline: string;
+  whatsapp: string;
+  whatsappDisplay: string;
+  email: string;
+  address: string;
+  hours: string;
+  freeShippingMinQty: number;
+  bankInfo: string;
+  socials: {
+    instagram: string;
+    facebook: string;
+    tiktok: string;
+  };
+  updatedAt: string | null;
+}
+
+export interface StoreSettingsPatch {
+  name?: string;
+  tagline?: string;
+  whatsapp?: string;
+  whatsappDisplay?: string;
+  email?: string;
+  address?: string;
+  hours?: string;
+  freeShippingMinQty?: number;
+  bankInfo?: string;
+  socials?: {
+    instagram?: string;
+    facebook?: string;
+    tiktok?: string;
+  };
+}
+
+export async function fetchStoreSettings(): Promise<StoreSettingsDTO> {
+  const res = await _request<{ settings: StoreSettingsDTO }>("/api/auth/store-settings");
+  return res.settings;
+}
+
+export async function adminGetStoreSettings(): Promise<StoreSettingsDTO> {
+  const res = await _request<{ settings: StoreSettingsDTO }>("/api/auth/admin/store-settings/");
+  return res.settings;
+}
+
+export async function adminUpdateStoreSettings(
+  patch: StoreSettingsPatch,
+): Promise<StoreSettingsDTO> {
+  const res = await _request<{ settings: StoreSettingsDTO }>("/api/auth/admin/store-settings/", {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+  return res.settings;
+}
+
+export async function checkBackendHealth(): Promise<boolean> {
+  try {
+    const res = await _request<{ status?: string }>("/api/health");
+    return res.status === "ok";
+  } catch {
+    return false;
   }
 }
 

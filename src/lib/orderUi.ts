@@ -1,4 +1,5 @@
 import type { OrderStatus } from "@/lib/api";
+import type { ShopLang } from "@/context/PreferencesContext";
 
 export type OrderStatusFilter = "ALL" | OrderStatus;
 
@@ -76,9 +77,53 @@ export const STOREFRONT_FILTER_TABS: Array<{ key: OrderStatusFilter; label: stri
   { key: "REJECTED", label: "Ditolak" },
 ];
 
-export function formatDateTime(iso: string): string {
+const ADMIN_STATUS_LABEL_EN: Record<OrderStatus, string> = {
+  PENDING: "Pending",
+  CONFIRMED: "Confirmed",
+  PAID: "Paid",
+  REJECTED: "Rejected",
+};
+
+const STOREFRONT_STATUS_LABEL_EN: Record<OrderStatus, string> = {
+  PENDING: "Awaiting shipping",
+  CONFIRMED: "Ready to pay",
+  PAID: "Paid",
+  REJECTED: "Rejected",
+};
+
+export function getOrderStatusLabel(
+  status: OrderStatus,
+  lang: ShopLang = "id",
+  variant: "admin" | "storefront" = "admin",
+): string {
+  if (lang === "en") {
+    return variant === "storefront"
+      ? STOREFRONT_STATUS_LABEL_EN[status]
+      : ADMIN_STATUS_LABEL_EN[status];
+  }
+  return variant === "storefront"
+    ? STOREFRONT_STATUS_META[status].label
+    : STATUS_META[status].label;
+}
+
+export function getOrderFilterTabs(
+  lang: ShopLang = "id",
+): Array<{ key: OrderStatusFilter; label: string }> {
+  if (lang === "en") {
+    return [
+      { key: "ALL", label: "All" },
+      { key: "PENDING", label: "Pending" },
+      { key: "CONFIRMED", label: "Confirmed" },
+      { key: "PAID", label: "Paid" },
+      { key: "REJECTED", label: "Rejected" },
+    ];
+  }
+  return ORDER_FILTER_TABS;
+}
+
+export function formatDateTime(iso: string, lang: ShopLang = "id"): string {
   try {
-    return new Date(iso).toLocaleString("id-ID", {
+    return new Date(iso).toLocaleString(lang === "en" ? "en-US" : "id-ID", {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -90,9 +135,9 @@ export function formatDateTime(iso: string): string {
   }
 }
 
-export function formatShortDate(iso: string): string {
+export function formatShortDate(iso: string, lang: ShopLang = "id"): string {
   try {
-    return new Date(iso).toLocaleDateString("id-ID", {
+    return new Date(iso).toLocaleDateString(lang === "en" ? "en-US" : "id-ID", {
       day: "numeric",
       month: "short",
       year: "numeric",

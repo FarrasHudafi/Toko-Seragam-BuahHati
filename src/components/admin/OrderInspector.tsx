@@ -1,14 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { invoiceUrl, type OrderDTO, type OrderStatus } from "@/lib/api";
+import { invoiceUrl, type OrderDTO, type OrderStatus, type StoreSettingsDTO } from "@/lib/api";
 import { SITE, formatRupiah } from "@/lib/site";
-import { formatDateTime } from "@/lib/orderUi";
+import { formatDateTime, getOrderStatusLabel } from "@/lib/orderUi";
+import { usePreferences } from "@/context/PreferencesContext";
 import OrderStatusBadge from "@/components/OrderStatusBadge";
 import { CheckCircleIcon, CloseIcon, ExternalIcon, WhatsAppIcon } from "@/components/Icons";
 import type { SaveOrderPatch } from "@/lib/adminStats";
 
-function customerWaUrl(order: OrderDTO): string | null {
+function customerWaUrl(order: OrderDTO, storeSettings?: StoreSettingsDTO | null): string | null {
   const digits = (order.telepon || "").replace(/\D/g, "");
   if (!digits) return null;
   const intl = digits.startsWith("0")
@@ -17,16 +18,22 @@ function customerWaUrl(order: OrderDTO): string | null {
       ? digits
       : `62${digits}`;
 
+  const storeName = storeSettings?.name?.trim() || SITE.name;
+  const bankInfo = storeSettings?.bankInfo?.trim() || "";
+
   let text: string;
   if (order.status === "CONFIRMED" && order.ongkir !== null) {
     const ongkirLabel = order.ongkir === 0 ? "Gratis (Rp 0)" : formatRupiah(order.ongkir);
     const lines = [
-      `Halo ${order.nama}, pesanan Anda di ${SITE.name} (${order.code}) sudah kami konfirmasi.`,
+      `Halo ${order.nama}, pesanan Anda di ${storeName} (${order.code}) sudah kami konfirmasi.`,
       ``,
       `Subtotal barang: ${formatRupiah(order.subtotal)}`,
       `Ongkos kirim: ${ongkirLabel}`,
       `Total pembayaran: ${formatRupiah(order.total)}`,
     ];
+    if (bankInfo) {
+      lines.push(``, `Info pembayaran:`, bankInfo);
+    }
     if (order.noteAdmin.trim()) {
       lines.push(``, `Catatan admin: ${order.noteAdmin.trim()}`);
     }
@@ -36,9 +43,9 @@ function customerWaUrl(order: OrderDTO): string | null {
     );
     text = lines.join("\n");
   } else if (order.status === "PAID") {
-    text = `Halo ${order.nama}, pembayaran untuk pesanan ${order.code} di ${SITE.name} (${formatRupiah(order.total)}) sudah kami terima (LUNAS). Terima kasih!`;
+    text = `Halo ${order.nama}, pembayaran untuk pesanan ${order.code} di ${storeName} (${formatRupiah(order.total)}) sudah kami terima (LUNAS). Terima kasih!`;
   } else {
-    text = `Halo ${order.nama}, kami dari ${SITE.name} terkait pesanan ${order.code} (subtotal ${formatRupiah(order.subtotal)}).`;
+    text = `Halo ${order.nama}, kami dari ${storeName} terkait pesanan ${order.code} (subtotal ${formatRupiah(order.subtotal)}).`;
   }
 
   return `https://wa.me/${intl}?text=${encodeURIComponent(text)}`;
@@ -46,6 +53,7 @@ function customerWaUrl(order: OrderDTO): string | null {
 
 interface OrderInspectorProps {
   order: OrderDTO;
+  storeSettings?: StoreSettingsDTO | null;
   saving: boolean;
   onCloseMobile?: () => void;
   onSave: (order: OrderDTO, patch: SaveOrderPatch, successMsg: string) => Promise<void>;
@@ -54,13 +62,16 @@ interface OrderInspectorProps {
 
 export default function OrderInspector({
   order,
+  storeSettings,
   saving,
   onCloseMobile,
   onSave,
   onValidationError,
 }: OrderInspectorProps) {
+  const { lang, tr } = usePreferences();
   const totalQty = order.items.reduce((sum, it) => sum + it.qty, 0);
-  const qualifiesFreeShipping = totalQty >= SITE.freeShippingMinQty;
+  const freeShippingMinQty = storeSettings?.freeShippingMinQty ?? SITE.freeShippingMinQty;
+  const qualifiesFreeShipping = totalQty >= freeShippingMinQty;
 
   const [ongkirInput, setOngkirInput] = useState(() => {
     if (order.ongkir !== null) return String(order.ongkir);
@@ -79,7 +90,7 @@ export default function OrderInspector({
   const previewTotal = order.subtotal + (parsedPreviewOngkir ?? 0);
   const hasUnsavedOngkir =
     ongkirInput.trim() !== (order.ongkir !== null ? String(order.ongkir) : "");
-  const waHref = customerWaUrl(order);
+  const waHref = customerWaUrl(order, storeSettings);
   const canSendBillingWa = order.status === "CONFIRMED" && order.ongkir !== null && Boolean(waHref);
 
   function parseOngkir(): number | null | "invalid" {
@@ -105,12 +116,20 @@ export default function OrderInspector({
     if (options.includeOngkir) {
       const parsed = parseOngkir();
       if (parsed === "invalid") {
-        onValidationError(`Nominal ongkir untuk ${order.code} tidak valid.`);
+        onValidationError(
+          tr(
+            `Nominal ongkir untuk ${order.code} tidak valid.`,
+            `Invalid shipping fee amount for ${order.code}.`,
+          ),
+        );
         return;
       }
       if (options.requireOngkir && parsed === null) {
         onValidationError(
-          `Isi nominal ongkir terlebih dahulu untuk ${order.code} (klik "Gratis" jika Rp 0).`,
+          tr(
+            `Isi nominal ongkir terlebih dahulu untuk ${order.code} (klik "Gratis" jika Rp 0).`,
+            `Please enter the shipping fee for ${order.code} first (click "Free" for Rp 0).`,
+          ),
         );
         return;
       }
@@ -129,21 +148,24 @@ export default function OrderInspector({
       <div className="flex items-start justify-between gap-4 border-b border-admin-line bg-gradient-to-br from-slate-50 via-white to-indigo-50/70 px-5 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/60">
         <div className="min-w-0">
           <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-            Detail Pesanan
+            {tr("Detail Pesanan", "Order Details")}
           </p>
           <h2 className="mt-1 truncate font-mono text-lg font-extrabold text-slate-900 dark:text-white">
             {order.code}
           </h2>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {formatDateTime(order.createdAt)}
+            {formatDateTime(order.createdAt, lang)}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <OrderStatusBadge status={order.status} label={order.statusLabel} />
+          <OrderStatusBadge
+            status={order.status}
+            label={getOrderStatusLabel(order.status, lang, "admin")}
+          />
           {onCloseMobile && (
             <button
               type="button"
-              aria-label="Tutup detail"
+              aria-label={tr("Tutup detail", "Close details")}
               onClick={onCloseMobile}
               className="rounded-full border border-slate-200 bg-white p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white lg:hidden"
             >
@@ -158,7 +180,7 @@ export default function OrderInspector({
         <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 dark:border-slate-800 dark:bg-slate-800/50">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Data Pemesan
+              {tr("Data Pemesan", "Customer Info")}
             </p>
             {waHref && (
               <a
@@ -168,28 +190,46 @@ export default function OrderInspector({
                 className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-2xs transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
               >
                 <WhatsAppIcon className="h-3.5 w-3.5" />{" "}
-                {canSendBillingWa ? "Kirim Tagihan WA" : "Hubungi WA"}
+                {canSendBillingWa
+                  ? tr("Kirim Tagihan WA", "Send WA Invoice")
+                  : tr("Hubungi WA", "Message on WA")}
               </a>
             )}
           </div>
           <dl className="mt-3 grid grid-cols-[84px_1fr] gap-x-3 gap-y-1.5 text-xs">
-            <dt className="font-semibold text-slate-500 dark:text-slate-400">Nama</dt>
+            <dt className="font-semibold text-slate-500 dark:text-slate-400">
+              {tr("Nama", "Name")}
+            </dt>
             <dd className="font-semibold text-slate-900 dark:text-slate-100">{order.nama}</dd>
-            <dt className="font-semibold text-slate-500 dark:text-slate-400">No. HP</dt>
+            {order.userEmail && (
+              <>
+                <dt className="font-semibold text-slate-500 dark:text-slate-400">Email</dt>
+                <dd className="truncate text-slate-700 dark:text-slate-300">{order.userEmail}</dd>
+              </>
+            )}
+            <dt className="font-semibold text-slate-500 dark:text-slate-400">
+              {tr("No. HP", "Phone")}
+            </dt>
             <dd className="font-mono text-slate-800 dark:text-slate-200">{order.telepon || "—"}</dd>
             {order.sekolah && (
               <>
-                <dt className="font-semibold text-slate-500 dark:text-slate-400">Sekolah</dt>
+                <dt className="font-semibold text-slate-500 dark:text-slate-400">
+                  {tr("Sekolah", "School")}
+                </dt>
                 <dd className="text-slate-800 dark:text-slate-200">{order.sekolah}</dd>
               </>
             )}
-            <dt className="font-semibold text-slate-500 dark:text-slate-400">Alamat</dt>
+            <dt className="font-semibold text-slate-500 dark:text-slate-400">
+              {tr("Alamat", "Address")}
+            </dt>
             <dd className="leading-relaxed text-slate-800 dark:text-slate-200">
               {order.alamat || "—"}
             </dd>
             {order.catatan && (
               <>
-                <dt className="font-semibold text-slate-500 dark:text-slate-400">Catatan</dt>
+                <dt className="font-semibold text-slate-500 dark:text-slate-400">
+                  {tr("Catatan", "Notes")}
+                </dt>
                 <dd className="italic text-slate-700 dark:text-slate-300">{order.catatan}</dd>
               </>
             )}
@@ -200,7 +240,9 @@ export default function OrderInspector({
         <div>
           <div className="flex items-center justify-between border-b border-slate-200 pb-2 dark:border-slate-800">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Rincian Barang ({order.items.length} jenis · {totalQty} pcs)
+              {lang === "en"
+                ? `Order Items (${order.items.length} items · ${totalQty} pcs)`
+                : `Rincian Barang (${order.items.length} jenis · ${totalQty} pcs)`}
             </p>
           </div>
           <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
@@ -209,8 +251,8 @@ export default function OrderInspector({
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-900 dark:text-slate-100">{it.name}</p>
                   <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    {it.color || "Standar"} · Ukuran {it.size || "—"} · {it.qty} ×{" "}
-                    {formatRupiah(it.unitPrice)}
+                    {it.color || tr("Standar", "Standard")} · {tr("Ukuran", "Size")}{" "}
+                    {it.size || "—"} · {it.qty} × {formatRupiah(it.unitPrice)}
                   </p>
                 </div>
                 <p className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-100">
@@ -222,23 +264,27 @@ export default function OrderInspector({
 
           <div className="mt-2 space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3 text-xs dark:border-slate-800 dark:bg-slate-800/50">
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
-              <span>Subtotal barang</span>
+              <span>{tr("Subtotal barang", "Items subtotal")}</span>
               <span className="font-medium tabular-nums text-slate-800 dark:text-slate-200">
                 {formatRupiah(order.subtotal)}
               </span>
             </div>
             <div className="flex justify-between text-slate-500 dark:text-slate-400">
-              <span>Ongkos kirim</span>
+              <span>{tr("Ongkos kirim", "Shipping fee")}</span>
               <span className="font-medium tabular-nums text-slate-800 dark:text-slate-200">
                 {parsedPreviewOngkir === null
-                  ? "Menunggu konfirmasi"
+                  ? tr("Menunggu konfirmasi", "Awaiting confirmation")
                   : parsedPreviewOngkir === 0
-                    ? "Gratis (Rp 0)"
+                    ? tr("Gratis (Rp 0)", "Free (Rp 0)")
                     : formatRupiah(parsedPreviewOngkir)}
               </span>
             </div>
             <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900 dark:border-slate-700 dark:text-white">
-              <span>{parsedPreviewOngkir === null ? "Subtotal sementara" : "Total akhir"}</span>
+              <span>
+                {parsedPreviewOngkir === null
+                  ? tr("Subtotal sementara", "Provisional subtotal")
+                  : tr("Total akhir", "Grand total")}
+              </span>
               <span className="tabular-nums text-indigo-700 dark:text-indigo-400">
                 {formatRupiah(previewTotal)}
               </span>
@@ -250,7 +296,7 @@ export default function OrderInspector({
         <div className="space-y-4 border-t border-slate-200 pt-4 dark:border-slate-800">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Ongkir (Rp)
+              {tr("Ongkir (Rp)", "Shipping Fee (Rp)")}
               <div className="mt-1 flex">
                 <input
                   type="number"
@@ -267,15 +313,17 @@ export default function OrderInspector({
                     type="button"
                     onClick={() => setOngkirInput("0")}
                     className="rounded-r-xl border border-l-0 border-slate-200 bg-slate-50 px-3 text-[11px] font-semibold uppercase text-slate-700 transition-colors hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-500/20 dark:hover:text-indigo-300"
-                    title="Set gratis ongkir"
+                    title={tr("Set gratis ongkir", "Set free shipping")}
                   >
-                    Gratis
+                    {tr("Gratis", "Free")}
                   </button>
                 )}
               </div>
               {qualifiesFreeShipping && order.status === "PENDING" && (
                 <span className="mt-1 block text-[11px] font-normal text-emerald-700 dark:text-emerald-400">
-                  Pesanan ≥ {SITE.freeShippingMinQty} pcs memenuhi gratis ongkir (otomatis Rp 0).
+                  {lang === "en"
+                    ? `Orders of ≥ ${freeShippingMinQty} pcs qualify for free shipping (auto Rp 0).`
+                    : `Pesanan ≥ ${freeShippingMinQty} pcs memenuhi gratis ongkir (otomatis Rp 0).`}
                 </span>
               )}
             </label>
@@ -284,28 +332,39 @@ export default function OrderInspector({
               {order.status === "PAID" && order.paidAt ? (
                 <div className="flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
                   <CheckCircleIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span>Lunas: {formatDateTime(order.paidAt)}</span>
+                  <span>
+                    {tr("Lunas", "Paid")}: {formatDateTime(order.paidAt, lang)}
+                  </span>
                 </div>
               ) : (
                 <p className="rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2 text-slate-500 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-400">
                   {order.status === "PENDING"
-                    ? "Cek stok lalu konfirmasi atau langsung tandai lunas."
+                    ? tr(
+                        "Cek stok lalu konfirmasi atau langsung tandai lunas.",
+                        "Verify stock then confirm or mark directly as paid.",
+                      )
                     : order.status === "CONFIRMED"
-                      ? "Stok terkonfirmasi. Atur ongkir lalu tandai lunas saat dibayar."
-                      : "Pesanan berstatus ditolak."}
+                      ? tr(
+                          "Stok terkonfirmasi. Atur ongkir lalu tandai lunas saat dibayar.",
+                          "Stock confirmed. Adjust shipping if needed and mark paid once settled.",
+                        )
+                      : tr("Pesanan berstatus ditolak.", "This order has been rejected.")}
                 </p>
               )}
             </div>
           </div>
 
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Catatan Admin
+            {tr("Catatan Admin", "Admin Note")}
             <textarea
               rows={2}
               value={noteInput}
               disabled={saving}
               onChange={(e) => setNoteInput(e.target.value)}
-              placeholder="Contoh: Stok siap, resi JNE..., atau alasan penolakan"
+              placeholder={tr(
+                "Contoh: Stok siap, resi JNE..., atau alasan penolakan",
+                "Example: Stock ready, tracking number..., or rejection reason",
+              )}
               className="mt-1 w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-normal text-slate-900 placeholder:text-slate-400 transition-colors focus:border-indigo-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-indigo-500"
             />
           </label>
@@ -320,12 +379,15 @@ export default function OrderInspector({
                   onClick={() =>
                     submitUpdate(
                       { status: "CONFIRMED", includeOngkir: true, requireOngkir: true },
-                      `Pesanan ${order.code} dikonfirmasi dengan ongkir.`,
+                      tr(
+                        `Pesanan ${order.code} dikonfirmasi dengan ongkir.`,
+                        `Order ${order.code} confirmed with shipping fee.`,
+                      ),
                     )
                   }
                   className="rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white shadow-xs shadow-indigo-600/20 transition-colors hover:bg-indigo-700 disabled:opacity-40 dark:bg-indigo-500 dark:hover:bg-indigo-600"
                 >
-                  {saving ? "Menyimpan..." : "Konfirmasi Stok"}
+                  {saving ? tr("Menyimpan...", "Saving...") : tr("Konfirmasi Stok", "Confirm Stock")}
                 </button>
                 <button
                   type="button"
@@ -333,12 +395,15 @@ export default function OrderInspector({
                   onClick={() =>
                     submitUpdate(
                       { status: "PAID", includeOngkir: true },
-                      `Pesanan ${order.code} ditandai lunas.`,
+                      tr(
+                        `Pesanan ${order.code} ditandai lunas.`,
+                        `Order ${order.code} marked as paid.`,
+                      ),
                     )
                   }
                   className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white shadow-xs shadow-emerald-600/20 transition-colors hover:bg-emerald-700 disabled:opacity-40 dark:bg-emerald-500 dark:hover:bg-emerald-600"
                 >
-                  Tandai Lunas
+                  {tr("Tandai Lunas", "Mark as Paid")}
                 </button>
               </div>
               {!confirmReject ? (
@@ -348,12 +413,15 @@ export default function OrderInspector({
                   onClick={() => setConfirmReject(true)}
                   className="w-full rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-40 dark:border-rose-500/35 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-500/15"
                 >
-                  Tolak Pesanan
+                  {tr("Tolak Pesanan", "Reject Order")}
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-500/35 dark:bg-rose-500/15">
                   <span className="text-xs font-medium text-rose-900 dark:text-rose-200">
-                    Yakin tolak pesanan {order.code}?
+                    {tr(
+                      `Yakin tolak pesanan ${order.code}?`,
+                      `Are you sure you want to reject ${order.code}?`,
+                    )}
                   </span>
                   <div className="flex gap-2">
                     <button
@@ -362,7 +430,7 @@ export default function OrderInspector({
                       onClick={() => setConfirmReject(false)}
                       className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold uppercase text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
-                      Batal
+                      {tr("Batal", "Cancel")}
                     </button>
                     <button
                       type="button"
@@ -371,14 +439,14 @@ export default function OrderInspector({
                         submitUpdate(
                           {
                             status: "REJECTED",
-                            note: noteInput.trim() || "Ditolak admin",
+                            note: noteInput.trim() || tr("Ditolak admin", "Rejected by admin"),
                           },
-                          `Pesanan ${order.code} ditolak.`,
+                          tr(`Pesanan ${order.code} ditolak.`, `Order ${order.code} rejected.`),
                         )
                       }
                       className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold uppercase text-white hover:bg-rose-700 disabled:opacity-40"
                     >
-                      Ya, Tolak
+                      {tr("Ya, Tolak", "Yes, Reject")}
                     </button>
                   </div>
                 </div>
@@ -395,12 +463,15 @@ export default function OrderInspector({
                   onClick={() =>
                     submitUpdate(
                       { status: "PAID", includeOngkir: true },
-                      `Pesanan ${order.code} ditandai lunas.`,
+                      tr(
+                        `Pesanan ${order.code} ditandai lunas.`,
+                        `Order ${order.code} marked as paid.`,
+                      ),
                     )
                   }
                   className="rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-white shadow-xs shadow-emerald-600/20 transition-colors hover:bg-emerald-700 disabled:opacity-40 dark:bg-emerald-500 dark:hover:bg-emerald-600"
                 >
-                  {saving ? "Menyimpan..." : "Tandai Lunas"}
+                  {saving ? tr("Menyimpan...", "Saving...") : tr("Tandai Lunas", "Mark as Paid")}
                 </button>
                 <button
                   type="button"
@@ -408,23 +479,37 @@ export default function OrderInspector({
                   onClick={() =>
                     submitUpdate(
                       { includeOngkir: true, requireOngkir: true },
-                      `Ongkir & catatan ${order.code} disimpan.`,
+                      tr(
+                        `Ongkir & catatan ${order.code} disimpan.`,
+                        `Shipping & notes saved for ${order.code}.`,
+                      ),
                     )
                   }
                   className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-40 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
                 >
-                  Simpan Ongkir / Catatan
+                  {tr("Simpan Ongkir / Catatan", "Save Shipping / Note")}
                 </button>
               </div>
               {canSendBillingWa && waHref && (
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-xs text-emerald-900 dark:text-emerald-200">
-                      <p className="font-semibold">Ongkir & total siap dikirim ke pembeli</p>
+                      <p className="font-semibold">
+                        {tr(
+                          "Ongkir & total siap dikirim ke pembeli",
+                          "Shipping & total ready to send to customer",
+                        )}
+                      </p>
                       <p className="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">
                         {hasUnsavedOngkir
-                          ? "Simpan perubahan ongkir terlebih dahulu sebelum mengirim WA."
-                          : "Kirim rincian subtotal, ongkir, dan total akhir via WhatsApp."}
+                          ? tr(
+                              "Simpan perubahan ongkir terlebih dahulu sebelum mengirim WA.",
+                              "Save shipping fee changes first before sending WhatsApp.",
+                            )
+                          : tr(
+                              "Kirim rincian subtotal, ongkir, dan total akhir via WhatsApp.",
+                              "Send subtotal, shipping fee, and grand total via WhatsApp.",
+                            )}
                       </p>
                     </div>
                     <a
@@ -433,7 +518,8 @@ export default function OrderInspector({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white transition-colors hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600"
                     >
-                      <WhatsAppIcon className="h-3.5 w-3.5" /> Kirim Tagihan ke WA
+                      <WhatsAppIcon className="h-3.5 w-3.5" />{" "}
+                      {tr("Kirim Tagihan ke WA", "Send Invoice via WA")}
                     </a>
                   </div>
                 </div>
@@ -445,12 +531,15 @@ export default function OrderInspector({
                   onClick={() => setConfirmReject(true)}
                   className="w-full rounded-xl border border-rose-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-40 dark:border-rose-500/35 dark:bg-transparent dark:text-rose-400 dark:hover:bg-rose-500/15"
                 >
-                  Tolak Pesanan
+                  {tr("Tolak Pesanan", "Reject Order")}
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 dark:border-rose-500/35 dark:bg-rose-500/15">
                   <span className="text-xs font-medium text-rose-900 dark:text-rose-200">
-                    Yakin tolak pesanan {order.code}?
+                    {tr(
+                      `Yakin tolak pesanan ${order.code}?`,
+                      `Are you sure you want to reject ${order.code}?`,
+                    )}
                   </span>
                   <div className="flex gap-2">
                     <button
@@ -459,7 +548,7 @@ export default function OrderInspector({
                       onClick={() => setConfirmReject(false)}
                       className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold uppercase text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                     >
-                      Batal
+                      {tr("Batal", "Cancel")}
                     </button>
                     <button
                       type="button"
@@ -468,14 +557,14 @@ export default function OrderInspector({
                         submitUpdate(
                           {
                             status: "REJECTED",
-                            note: noteInput.trim() || "Ditolak admin",
+                            note: noteInput.trim() || tr("Ditolak admin", "Rejected by admin"),
                           },
-                          `Pesanan ${order.code} ditolak.`,
+                          tr(`Pesanan ${order.code} ditolak.`, `Order ${order.code} rejected.`),
                         )
                       }
                       className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold uppercase text-white hover:bg-rose-700 disabled:opacity-40"
                     >
-                      Ya, Tolak
+                      {tr("Ya, Tolak", "Yes, Reject")}
                     </button>
                   </div>
                 </div>
@@ -487,10 +576,18 @@ export default function OrderInspector({
             <button
               type="button"
               disabled={saving}
-              onClick={() => submitUpdate({}, `Catatan admin untuk ${order.code} disimpan.`)}
+              onClick={() =>
+                submitUpdate(
+                  {},
+                  tr(
+                    `Catatan admin untuk ${order.code} disimpan.`,
+                    `Admin note saved for ${order.code}.`,
+                  ),
+                )
+              }
               className="w-full rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-indigo-700 transition-colors hover:bg-indigo-100 disabled:opacity-40 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
             >
-              {saving ? "Menyimpan..." : "Simpan Catatan Admin"}
+              {saving ? tr("Menyimpan...", "Saving...") : tr("Simpan Catatan Admin", "Save Admin Note")}
             </button>
           )}
         </div>
@@ -503,7 +600,7 @@ export default function OrderInspector({
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
           >
-            <ExternalIcon className="h-3.5 w-3.5" /> Unduh Faktur PDF
+            <ExternalIcon className="h-3.5 w-3.5" /> {tr("Unduh Faktur PDF", "Download Invoice PDF")}
           </a>
           <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400">
             ID #{order.id}

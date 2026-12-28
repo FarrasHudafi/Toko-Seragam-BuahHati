@@ -9,6 +9,7 @@ interface AuthValue {
   user: User | null;
   login: (email: string, password: string) => Promise<User>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  updateProfile: (name: string) => Promise<User>;
   logout: () => Promise<void>;
 }
 
@@ -40,8 +41,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // No auto-login after register: starting a session here would reveal whether
   // the e-mail was already registered (enumeration side channel via Set-Cookie).
-  const register = useCallback(async (name: string, email: string, password: string): Promise<void> => {
-    await api.registerUser(name.trim(), email.trim().toLowerCase(), password);
+  const register = useCallback(
+    async (name: string, email: string, password: string): Promise<void> => {
+      await api.registerUser(name.trim(), email.trim().toLowerCase(), password);
+    },
+    [],
+  );
+
+  const updateProfile = useCallback(async (name: string): Promise<User> => {
+    const updated = await api.updateMe(name.trim());
+    setUser(updated);
+    return updated;
   }, []);
 
   const logout = useCallback(async () => {
@@ -50,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ ready, user, login, register, logout }}>
+    <Ctx.Provider value={{ ready, user, login, register, updateProfile, logout }}>
       {children}
     </Ctx.Provider>
   );
