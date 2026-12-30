@@ -167,6 +167,21 @@ export async function loginUser(email: string, password: string): Promise<{ user
   });
 }
 
+export async function fetchAuthConfig(): Promise<{ googleClientId: string }> {
+  try {
+    return await _request<{ googleClientId: string }>("/api/auth/config");
+  } catch {
+    return { googleClientId: "" };
+  }
+}
+
+export async function loginWithGoogle(credential: string): Promise<{ user: User }> {
+  return _request<{ user: User }>("/api/auth/google", {
+    method: "POST",
+    body: JSON.stringify({ credential }),
+  });
+}
+
 export async function logout(): Promise<void> {
   try {
     await _request("/api/auth/logout", { method: "POST" });

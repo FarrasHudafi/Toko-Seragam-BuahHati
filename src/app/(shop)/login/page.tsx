@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import PageShell from "@/components/PageShell";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { useAuth } from "@/context/AuthContext";
 import { usePreferences } from "@/context/PreferencesContext";
-import { ApiError } from "@/lib/api";
+import { ApiError, type User } from "@/lib/api";
 import { safeRedirectTarget } from "@/lib/safeRedirect";
 
 function RegisteredBanner() {
@@ -53,17 +54,25 @@ export default function LoginPage() {
     );
   }
 
+  function redirectAfterLogin(signedInUser?: User) {
+    const next =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("next")
+        : null;
+    if (next) {
+      window.location.href = safeRedirectTarget(next);
+      return;
+    }
+    window.location.href = signedInUser?.isAdmin ? "/admin" : "/akun";
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      await login(email, password);
-      const next =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search).get("next")
-          : null;
-      window.location.href = safeRedirectTarget(next);
+      const signedIn = await login(email, password);
+      redirectAfterLogin(signedIn);
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -84,7 +93,7 @@ export default function LoginPage() {
         "Sign in to view your order history and download invoices.",
       )}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 border-t border-neutral-200 pt-6">
+      <div className="space-y-4 border-t border-neutral-200 pt-6">
         <Suspense fallback={null}>
           <RegisteredBanner />
         </Suspense>
@@ -93,6 +102,14 @@ export default function LoginPage() {
             {error}
           </div>
         )}
+
+        <GoogleSignInButton
+          mode="signin"
+          onSuccess={(u) => redirectAfterLogin(u)}
+          onError={(msg) => setError(msg)}
+        />
+
+        <form onSubmit={handleSubmit} className="space-y-4">
 
         <label className="block text-xs font-bold text-ink">
           Email
@@ -137,7 +154,8 @@ export default function LoginPage() {
             {tr("Daftar gratis", "Create one for free")}
           </Link>
         </p>
-      </form>
+        </form>
+      </div>
     </PageShell>
   );
 }

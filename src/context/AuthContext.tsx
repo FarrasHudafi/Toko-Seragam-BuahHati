@@ -8,6 +8,7 @@ interface AuthValue {
   ready: boolean; // true once initial session validation completes
   user: User | null;
   login: (email: string, password: string) => Promise<User>;
+  loginWithGoogle: (credential: string) => Promise<User>;
   register: (name: string, email: string, password: string) => Promise<void>;
   updateProfile: (name: string) => Promise<User>;
   logout: () => Promise<void>;
@@ -39,6 +40,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   }, []);
 
+  const loginWithGoogle = useCallback(async (credential: string): Promise<User> => {
+    const res = await api.loginWithGoogle(credential);
+    setUser(res.user);
+    return res.user;
+  }, []);
+
   // No auto-login after register: starting a session here would reveal whether
   // the e-mail was already registered (enumeration side channel via Set-Cookie).
   const register = useCallback(
@@ -60,7 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ ready, user, login, register, updateProfile, logout }}>
+    <Ctx.Provider value={{ ready, user, login, loginWithGoogle, register, updateProfile, logout }}>
       {children}
     </Ctx.Provider>
   );

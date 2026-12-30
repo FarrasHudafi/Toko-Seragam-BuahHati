@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import PageShell from "@/components/PageShell";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import { useAuth } from "@/context/AuthContext";
 import { usePreferences } from "@/context/PreferencesContext";
 import { ApiError } from "@/lib/api";
@@ -83,12 +84,30 @@ export default function RegisterPage() {
         "Create a customer account to order uniforms and track payment status.",
       )}
     >
-      <form onSubmit={handleSubmit} className="space-y-4 border-t border-neutral-200 pt-6">
+      <div className="space-y-4 border-t border-neutral-200 pt-6">
         {error && (
           <div className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
           </div>
         )}
+
+        <GoogleSignInButton
+          mode="signup"
+          onSuccess={(u) => {
+            const next =
+              typeof window !== "undefined"
+                ? new URLSearchParams(window.location.search).get("next")
+                : null;
+            window.location.href = next
+              ? safeRedirectTarget(next)
+              : u.isAdmin
+                ? "/admin"
+                : "/akun";
+          }}
+          onError={(msg) => setError(msg)}
+        />
+
+        <form onSubmit={handleSubmit} className="space-y-4">
 
         <label className="block text-xs font-bold text-ink">
           {tr("Nama lengkap", "Full name")}
@@ -159,7 +178,8 @@ export default function RegisterPage() {
             {tr("Login", "Sign in")}
           </Link>
         </p>
-      </form>
+        </form>
+      </div>
     </PageShell>
   );
 }
