@@ -48,6 +48,15 @@ export interface User {
   name: string;
   role: "customer" | "admin";
   isAdmin: boolean;
+  emailVerified?: boolean;
+}
+
+export interface RegisterResult {
+  message: string;
+  requiresVerification?: boolean;
+  email?: string;
+  expiresInMinutes?: number;
+  cooldownSeconds?: number;
 }
 
 export interface OrderItemDTO {
@@ -128,22 +137,28 @@ async function _request<T>(path: string, options?: RequestInit): Promise<T> {
   // PDF responses are binary – return the Response directly so the caller can handle it.
   if (res.status === 204 || path.endsWith(".pdf")) return res as unknown as T;
 
-  let body: { error?: unknown } = {};
+  let body: Record<string, unknown> = {};
   try {
-    body = (await res.json()) as { error?: unknown };
+    body = (await res.json()) as Record<string, unknown>;
   } catch {
     /* non-JSON response */
   }
 
   if (!res.ok) {
     const msg = typeof body?.error === "string" ? body.error : `Error ${res.status}`;
-    throw new ApiError(msg, res.status);
+    const code = typeof body?.code === "string" ? body.code : undefined;
+    throw new ApiError(msg, res.status, code, body);
   }
   return body as T;
 }
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(
+    message: string,
+    public status: number,
+    public code?: string,
+    public data?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = "ApiError";
   }
@@ -153,11 +168,37 @@ export class ApiError extends Error {
 
 /** Anti-enumeration: the server returns the same generic message whether or not
  * the e-mail was already registered, and never starts a session. */
-export async function registerUser(name: string, email: string, password: string): Promise<{ message: string }> {
-  return _request<{ message: string }>("/api/auth/register", {
+export async function registerUser(
+  name: string,
+  email: string,
+  password: string,
+): Promise<RegisterResult> {
+  return _request<RegisterResult>("/api/auth/register", {
     method: "POST",
     body: JSON.stringify({ name, email, password }),
   });
+}
+
+export async function verifyEmailOtp(
+  email: string,
+  code: string,
+): Promise<{ user: User; message: string }> {
+  return _request<{ user: User; message: string }>("/api/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
+}
+
+export async function resendVerificationOtp(
+  email: string,
+): Promise<{ ok: boolean; cooldownSeconds?: number; message: string }> {
+  return _request<{ ok: boolean; cooldownSeconds?: number; message: string }>(
+    "/api/auth/resend-verification",
+    {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    },
+  );
 }
 
 export async function loginUser(email: string, password: string): Promise<{ user: User }> {
@@ -167,9 +208,14 @@ export async function loginUser(email: string, password: string): Promise<{ user
   });
 }
 
-export async function fetchAuthConfig(): Promise<{ googleClientId: string }> {
+export async function fetchAuthConfig(): Promise<{
+  googleClientId: string;
+  emailVerificationRequired?: boolean;
+}> {
   try {
-    return await _request<{ googleClientId: string }>("/api/auth/config");
+    return await _request<{ googleClientId: string; emailVerificationRequired?: boolean }>(
+      "/api/auth/config",
+    );
   } catch {
     return { googleClientId: "" };
   }

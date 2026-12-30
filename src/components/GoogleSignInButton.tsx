@@ -149,9 +149,14 @@ export default function GoogleSignInButton({
     const wrapEl = containerRef.current;
     if (!gsi || !btnEl || !wrapEl) return;
 
-    const render = () => {
+    let lastWidth = 0;
+
+    const render = (force = false) => {
       const measured = Math.floor(wrapEl.getBoundingClientRect().width);
+      // Google GIS official button supports up to 400px width; our auth form column is <= 388px so it sits flush 100%.
       const width = Math.max(240, Math.min(400, measured || 360));
+      if (!force && Math.abs(width - lastWidth) < 2) return;
+      lastWidth = width;
 
       gsi.initialize({
         client_id: clientId,
@@ -190,16 +195,16 @@ export default function GoogleSignInButton({
         theme: isDark ? "filled_black" : "outline",
         size: "large",
         text: mode === "signup" ? "signup_with" : "signin_with",
-        shape: "rectangular",
+        shape: "pill",
         logo_alignment: "center",
         width,
         locale: lang === "en" ? "en" : "id",
       });
     };
 
-    render();
+    render(true);
 
-    const ro = new ResizeObserver(() => render());
+    const ro = new ResizeObserver(() => render(false));
     ro.observe(wrapEl);
     return () => {
       ro.disconnect();
@@ -210,26 +215,38 @@ export default function GoogleSignInButton({
 
   return (
     <div ref={containerRef} className="space-y-4">
-      <div className="relative flex min-h-[44px] w-full items-center justify-center">
-        <div
-          ref={buttonRef}
-          className={`flex w-full justify-center ${busy ? "pointer-events-none opacity-50" : ""}`}
-        />
-        {busy && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/80 text-xs font-semibold text-ink">
-            {tr("Memverifikasi akun Google...", "Verifying Google account...")}
-          </div>
-        )}
-      </div>
-
-      <div className="flex items-center gap-3 text-xs uppercase tracking-wider text-muted">
+      <div className="flex items-center gap-3 text-xs text-muted">
         <span className="h-px flex-1 bg-neutral-200" aria-hidden="true" />
-        <span>
+        <span className="whitespace-nowrap">
           {mode === "signup"
-            ? tr("atau daftar dengan email", "or register with email")
-            : tr("atau masuk dengan email", "or sign in with email")}
+            ? tr("atau daftar dengan", "or register with")
+            : tr("atau masuk dengan", "or continue with")}
         </span>
         <span className="h-px flex-1 bg-neutral-200" aria-hidden="true" />
+      </div>
+
+      <div className="relative flex min-h-[44px] w-full items-center justify-center">
+        {!scriptReady && (
+          <div
+            aria-hidden="true"
+            className="h-[44px] w-full animate-pulse rounded-full border border-neutral-200 bg-neutral-50"
+          />
+        )}
+        <div
+          ref={buttonRef}
+          className={`flex w-full justify-center ${
+            !scriptReady ? "hidden" : ""
+          } ${busy ? "pointer-events-none opacity-45" : ""}`}
+        />
+        {busy && (
+          <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-full bg-white/90 text-xs font-medium text-ink">
+            <span
+              aria-hidden="true"
+              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-ink/25 border-t-ink"
+            />
+            <span>{tr("Memverifikasi akun Google...", "Verifying Google account...")}</span>
+          </div>
+        )}
       </div>
     </div>
   );
