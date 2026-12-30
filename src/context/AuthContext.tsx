@@ -9,7 +9,8 @@ interface AuthValue {
   user: User | null;
   login: (email: string, password: string) => Promise<User>;
   loginWithGoogle: (credential: string) => Promise<User>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<api.RegisterResult>;
+  verifyEmail: (email: string, code: string) => Promise<User>;
   updateProfile: (name: string) => Promise<User>;
   logout: () => Promise<void>;
 }
@@ -49,11 +50,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // No auto-login after register: starting a session here would reveal whether
   // the e-mail was already registered (enumeration side channel via Set-Cookie).
   const register = useCallback(
-    async (name: string, email: string, password: string): Promise<void> => {
-      await api.registerUser(name.trim(), email.trim().toLowerCase(), password);
+    async (name: string, email: string, password: string): Promise<api.RegisterResult> => {
+      return api.registerUser(name.trim(), email.trim().toLowerCase(), password);
     },
     [],
   );
+
+  const verifyEmail = useCallback(async (email: string, code: string): Promise<User> => {
+    const res = await api.verifyEmailOtp(email.trim().toLowerCase(), code);
+    setUser(res.user);
+    return res.user;
+  }, []);
 
   const updateProfile = useCallback(async (name: string): Promise<User> => {
     const updated = await api.updateMe(name.trim());
@@ -67,7 +74,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <Ctx.Provider value={{ ready, user, login, loginWithGoogle, register, updateProfile, logout }}>
+    <Ctx.Provider
+      value={{ ready, user, login, loginWithGoogle, register, verifyEmail, updateProfile, logout }}
+    >
       {children}
     </Ctx.Provider>
   );
