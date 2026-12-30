@@ -17,9 +17,9 @@ export default function SizeChartModal({ open, onClose }: { open: boolean; onClo
   return (
     <div className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="Tabel ukuran">
       <button className="fade-in absolute inset-0 bg-black/50" aria-label="Tutup tabel ukuran" onClick={onClose} />
-      <div className="fade-in relative w-full max-w-2xl bg-white p-6 md:p-8">
-        <button aria-label="Tutup" onClick={onClose} className="absolute right-4 top-4"><CloseIcon className="h-6 w-6 text-ink" /></button>
-        <h2 className="font-display text-3xl font-black">Tabel Ukuran</h2>
+      <div className="fade-in relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 sm:p-6 md:p-8">
+        <button aria-label="Tutup" onClick={onClose} className="absolute right-4 top-4 p-1"><CloseIcon className="h-6 w-6 text-ink" /></button>
+        <h2 className="pr-10 font-display text-2xl font-black sm:text-3xl">Tabel Ukuran</h2>
         <p className="mt-1 text-sm">Semua angka dalam cm, diukur pada pakaian.</p>
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[480px] text-left text-sm">
@@ -34,7 +34,7 @@ export default function SizeChartModal({ open, onClose }: { open: boolean; onClo
             </tbody>
           </table>
         </div>
-        <p className="mt-4 text-xs text-muted">Di antara dua ukuran, pilih yang lebih besar. Toleransi 1 sampai 2 cm. <Link href="/panduan-ukuran" onClick={onClose} className="underline">Cara mengukur</Link></p>
+        <p className="mt-4 text-xs text-muted">Di antara dua ukuran, pilih yang lebih besar. Toleransi 1 sampai 2 cm. <Link href="/#ukuran" onClick={onClose} className="underline">Cara mengukur</Link></p>
       </div>
     </div>
   );

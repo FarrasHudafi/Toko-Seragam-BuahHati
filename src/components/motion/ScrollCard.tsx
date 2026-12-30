@@ -5,6 +5,7 @@ import {
   motion,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
 } from "framer-motion";
 
@@ -17,12 +18,14 @@ interface ScrollCardProps {
   className?: string;
 }
 
+const SCROLL_SPRING = { stiffness: 120, damping: 28, mass: 0.35 };
+
 /**
  * ScrollCard
- * Menganimasikan kartu secara kontinyu 1:1 mengikuti scroll (reversible):
- * - Masuk dari bawah viewport: glide naik berjenjang (stagger per kolom), scale 0.93 -> 1, opacity 0.15 -> 1
- * - Di tengah viewport: diam stabil pada posisi & skala penuh
- * - Keluar di atas viewport: drift halus ke atas & scale 1 -> 0.97
+ * Menganimasikan kartu secara kontinyu mengikuti scroll dengan peredaman spring:
+ * - Masuk dari bawah viewport: glide halus berjenjang per kolom, scale 0.96 -> 1, opacity 0 -> 1
+ * - Di tengah viewport: diam stabil penuh tanpa redup
+ * - Keluar di atas viewport: drift sangat halus ke atas
  */
 export function ScrollCard({
   children,
@@ -35,16 +38,18 @@ export function ScrollCard({
 
   const { scrollYProgress } = useScroll({
     target: ref,
-    offset: ["start 0.98", "end 0.02"],
+    offset: ["start 0.96", "end 0.04"],
   });
 
-  const col = index % 4;
-  const entryY = 44 + col * 14;
-  const exitY = -14 - col * 6;
+  const smoothProgress = useSpring(scrollYProgress, SCROLL_SPRING);
 
-  const y = useTransform(scrollYProgress, [0, 0.24, 0.76, 1], [entryY, 0, 0, exitY]);
-  const scale = useTransform(scrollYProgress, [0, 0.24, 0.78, 1], [0.93, 1, 1, 0.97]);
-  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.82, 1], [0.15, 1, 1, 0.65]);
+  const col = index % 4;
+  const entryY = 28 + col * 8;
+  const exitY = -10 - col * 3;
+
+  const y = useTransform(smoothProgress, [0, 0.24, 0.8, 1], [entryY, 0, 0, exitY]);
+  const scale = useTransform(smoothProgress, [0, 0.24, 0.82, 1], [0.96, 1, 1, 0.985]);
+  const opacity = useTransform(smoothProgress, [0, 0.2, 0.86, 1], [0, 1, 1, 0.92]);
 
   if (reduced) {
     return as === "li" ? (
@@ -60,7 +65,7 @@ export function ScrollCard({
     <MotionComp
       ref={ref}
       className={className}
-      style={{ y, scale, opacity, willChange: "transform, opacity" }}
+      style={{ y, scale, opacity }}
     >
       {children}
     </MotionComp>

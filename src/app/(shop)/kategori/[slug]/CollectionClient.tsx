@@ -11,9 +11,35 @@ import {
 } from "@/data/catalog";
 import { formatRupiah, waLink } from "@/lib/site";
 import { useCatalog } from "@/context/CatalogContext";
+import { usePreferences } from "@/context/PreferencesContext";
 
 const PAGE = 12;
 const SIZE_ORDER = ["24", "26", "28", "30", "32", "34", "36", "38", "S", "M", "L", "XL", "XXL", "All size"];
+
+const GENDER_LABEL_EN: Record<Gender, string> = {
+  putra: "Boys",
+  putri: "Girls",
+  unisex: "Unisex",
+};
+
+const TYPE_LABEL_EN: Partial<Record<GarmentType, string>> = {
+  kemeja: "Shirts",
+  blus: "Blouses",
+  celana: "Pants",
+  rok: "Skirts",
+  setelan: "Uniform Sets",
+  kaos: "Sports Tees",
+  batik: "Batik",
+  jaket: "Jackets",
+};
+
+const CAT_NAME_EN: Record<string, string> = {
+  sd: "Elementary (SD)",
+  smp: "Junior High (SMP)",
+  sma: "High School (SMA / SMK)",
+  pramuka: "Scouts, Sports & Batik",
+  atribut: "School Accessories",
+};
 
 type Sort = "baru" | "murah" | "mahal";
 
@@ -41,7 +67,21 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function CheckList<T extends string>({ items, selected, onToggle, limit = 6 }: { items: { value: T; label: string; count: number }[]; selected: Set<T>; onToggle: (v: T) => void; limit?: number }) {
+function CheckList<T extends string>({
+  items,
+  selected,
+  onToggle,
+  limit = 6,
+  moreLabel,
+  lessLabel,
+}: {
+  items: { value: T; label: string; count: number }[];
+  selected: Set<T>;
+  onToggle: (v: T) => void;
+  limit?: number;
+  moreLabel: string;
+  lessLabel: string;
+}) {
   const [all, setAll] = useState(false);
   const shown = all ? items : items.slice(0, limit);
   return (
@@ -55,7 +95,7 @@ function CheckList<T extends string>({ items, selected, onToggle, limit = 6 }: {
       ))}
       {items.length > limit && (
         <button type="button" onClick={() => setAll(!all)} className="flex items-center gap-2 text-sm text-muted transition-colors duration-200 hover:text-ink">
-          <PlusIcon className="h-3.5 w-3.5" /> {all ? "Lebih sedikit" : "Lihat lainnya"}
+          <PlusIcon className="h-3.5 w-3.5" /> {all ? lessLabel : moreLabel}
         </button>
       )}
     </div>
@@ -65,17 +105,26 @@ function CheckList<T extends string>({ items, selected, onToggle, limit = 6 }: {
 export default function CollectionClient({ slug }: { slug: string }) {
   const sp = useSearchParams();
   const { products, ready } = useCatalog();
-  // Tunggu katalog termuat (cache atau jaringan) supaya filter harga/warna
-  // punya data nyata pada render pertama.
+  const { tr } = usePreferences();
   if (products.length === 0 && !ready) {
-    return <div className="px-8 py-24 text-center text-sm">Memuat katalog...</div>;
+    return (
+      <div className="px-8 py-24 text-center text-sm">
+        {tr("Memuat katalog...", "Loading catalog...")}
+      </div>
+    );
   }
   return <CollectionView key={`${slug}?${sp.toString()}`} slug={slug} q={sp.get("q") ?? ""} tipe={sp.get("tipe")} warna={sp.get("warna")} />;
 }
 
 function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tipe: string | null; warna: string | null }) {
   const { categories, products } = useCatalog();
+  const { lang, tr } = usePreferences();
   const cat = categories.find((c) => c.id === slug);
+
+  const genderLabel = (g: Gender) => (lang === "en" ? GENDER_LABEL_EN[g] : GENDER_LABEL[g]);
+  const typeLabel = (t: GarmentType) => (lang === "en" ? (TYPE_LABEL_EN[t] ?? TYPE_LABEL[t]) : TYPE_LABEL[t]);
+  const catLabel = (id: string, fallback: string) =>
+    lang === "en" ? (CAT_NAME_EN[id] ?? fallback) : fallback;
 
   const allColors = useMemo(
     () => Array.from(new Map(products.flatMap((p) => p.colors).map((c) => [c.name, c])).values()),
@@ -96,7 +145,6 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
   const [types, setTypes] = useState<Set<GarmentType>>(new Set(tipe && tipe in TYPE_LABEL ? [tipe as GarmentType] : []));
   const [cats, setCats] = useState<Set<string>>(new Set());
   const [min, setMin] = useState(0);
-  // `null` = belum disentuh admin → ikuti harga maksimum katalog saat ini.
   const [max, setMax] = useState<number | null>(null);
   const effMax = max ?? maxPrice;
   const [sort, setSort] = useState<Sort>("baru");
@@ -140,11 +188,19 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
 
   const active = colors.size + sizes.size + genders.size + types.size + cats.size + (min > 0 || effMax < maxPrice ? 1 : 0);
   const reset = () => { setColors(new Set()); setSizes(new Set()); setGenders(new Set()); setTypes(new Set()); setCats(new Set()); setMin(0); setMax(null); };
-  const title = q ? `Hasil untuk "${q}"` : cat ? cat.name : "Semua Seragam";
+  const title = q
+    ? tr(`Hasil untuk "${q}"`, `Results for "${q}"`)
+    : cat
+      ? catLabel(cat.id, cat.name)
+      : tr("Semua Seragam", "All Uniforms");
+
+  const removePrefix = tr("Hapus filter", "Remove filter");
+  const moreLabel = tr("Lihat lainnya", "Show more");
+  const lessLabel = tr("Lebih sedikit", "Show less");
 
   const filters = (
     <div className="space-y-4">
-      <Section title="Warna">
+      <Section title={tr("Warna", "Color")}>
         <div className="flex flex-wrap gap-2">
           {allColors.map((c) => (
             <button key={c.name} type="button" aria-pressed={colors.has(c.name)} aria-label={c.name} title={c.name} onClick={() => setColors(toggle(colors, c.name))} className={`hp-opt-label h-9 w-9 border p-0.5 ${colors.has(c.name) ? "border-ink" : "border-neutral-300 hover:border-ink"}`}>
@@ -154,26 +210,28 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
         </div>
       </Section>
 
-      <Section title="Harga">
+      <Section title={tr("Harga", "Price")}>
         <div className="flex items-center gap-2 text-sm">
-          <label className="flex-1"><span className="sr-only">Harga minimum</span>
-            <input type="number" min={0} max={effMax} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value) || 0, effMax))} className="w-full border border-neutral-300 px-2 py-2 text-ink" />
+          <label className="min-w-0 flex-1"><span className="sr-only">{tr("Harga minimum", "Minimum price")}</span>
+            <input type="number" min={0} max={effMax} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value) || 0, effMax))} className="w-full min-w-0 border border-neutral-300 bg-white px-2 py-2 text-ink" />
           </label>
           <span>-</span>
-          <label className="flex-1"><span className="sr-only">Harga maksimum</span>
-            <input type="number" min={min} max={maxPrice} step={5000} value={effMax} onChange={(e) => setMax(Math.max(Number(e.target.value) || 0, min))} className="w-full border border-neutral-300 px-2 py-2 text-ink" />
+          <label className="min-w-0 flex-1"><span className="sr-only">{tr("Harga maksimum", "Maximum price")}</span>
+            <input type="number" min={min} max={maxPrice} step={5000} value={effMax} onChange={(e) => setMax(Math.max(Number(e.target.value) || 0, min))} className="w-full min-w-0 border border-neutral-300 bg-white px-2 py-2 text-ink" />
           </label>
         </div>
         <div className="dual-range mt-5">
           <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-neutral-300" />
           <div className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-ink" style={{ left: `${maxPrice > 0 ? (min / maxPrice) * 100 : 0}%`, right: `${maxPrice > 0 ? 100 - (effMax / maxPrice) * 100 : 100}%` }} />
-          <input type="range" aria-label="Harga minimum" min={0} max={maxPrice} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value), effMax))} />
-          <input type="range" aria-label="Harga maksimum" min={0} max={maxPrice} step={5000} value={effMax} onChange={(e) => setMax(Math.max(Number(e.target.value), min))} />
+          <input type="range" aria-label={tr("Harga minimum", "Minimum price")} min={0} max={maxPrice} step={5000} value={min} onChange={(e) => setMin(Math.min(Number(e.target.value), effMax))} />
+          <input type="range" aria-label={tr("Harga maksimum", "Maximum price")} min={0} max={maxPrice} step={5000} value={effMax} onChange={(e) => setMax(Math.max(Number(e.target.value), min))} />
         </div>
-        <p className="mt-2 text-xs text-muted">{formatRupiah(min)} sampai {formatRupiah(effMax)}</p>
+        <p className="mt-2 text-xs text-muted">
+          {formatRupiah(min)} {tr("sampai", "to")} {formatRupiah(effMax)}
+        </p>
       </Section>
 
-      <Section title="Ukuran">
+      <Section title={tr("Ukuran", "Size")}>
         <div className="flex flex-wrap gap-2">
           {allSizes.map((s) => (
             <button key={s} type="button" aria-pressed={sizes.has(s)} onClick={() => setSizes(toggle(sizes, s))} className={`hp-opt-label min-w-9 border px-2 py-1.5 text-xs ${sizes.has(s) ? "border-ink bg-ink text-white" : "border-neutral-300 bg-soft text-ink hover:border-ink"}`}>
@@ -184,17 +242,35 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
       </Section>
 
       <Section title="Gender">
-        <CheckList items={(["putra", "putri", "unisex"] as Gender[]).map((g) => ({ value: g, label: GENDER_LABEL[g], count: genderCount.get(g) ?? 0 }))} selected={genders} onToggle={(v) => setGenders(toggle(genders, v))} />
+        <CheckList
+          items={(["putra", "putri", "unisex"] as Gender[]).map((g) => ({ value: g, label: genderLabel(g), count: genderCount.get(g) ?? 0 }))}
+          selected={genders}
+          onToggle={(v) => setGenders(toggle(genders, v))}
+          moreLabel={moreLabel}
+          lessLabel={lessLabel}
+        />
       </Section>
 
       {(slug === "semua" || q) && (
-        <Section title="Jenjang">
-          <CheckList items={categories.map((c) => ({ value: c.id as string, label: c.name, count: catCount.get(c.id) ?? 0 }))} selected={cats} onToggle={(v) => setCats(toggle(cats, v))} />
+        <Section title={tr("Jenjang", "School Level")}>
+          <CheckList
+            items={categories.map((c) => ({ value: c.id as string, label: catLabel(c.id, c.name), count: catCount.get(c.id) ?? 0 }))}
+            selected={cats}
+            onToggle={(v) => setCats(toggle(cats, v))}
+            moreLabel={moreLabel}
+            lessLabel={lessLabel}
+          />
         </Section>
       )}
 
-      <Section title="Tipe">
-        <CheckList items={(Object.keys(TYPE_LABEL) as GarmentType[]).filter((t) => typeCount.get(t)).map((t) => ({ value: t, label: TYPE_LABEL[t], count: typeCount.get(t) ?? 0 }))} selected={types} onToggle={(v) => setTypes(toggle(types, v))} />
+      <Section title={tr("Tipe", "Type")}>
+        <CheckList
+          items={(Object.keys(TYPE_LABEL) as GarmentType[]).filter((t) => typeCount.get(t)).map((t) => ({ value: t, label: typeLabel(t), count: typeCount.get(t) ?? 0 }))}
+          selected={types}
+          onToggle={(v) => setTypes(toggle(types, v))}
+          moreLabel={moreLabel}
+          lessLabel={lessLabel}
+        />
       </Section>
     </div>
   );
@@ -202,51 +278,73 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
   return (
     <div data-cc-animate="" className="mx-auto max-w-[1440px] px-4 pb-8 md:px-8 xl:px-16">
       <nav aria-label="Breadcrumb" className="py-4 text-sm text-muted">
-        <Link href="/" className="hover:text-ink">Beranda</Link> <span className="mx-1">/</span> <span className="text-ink">{title}</span>
+        <Link href="/" className="hover:text-ink">{tr("Beranda", "Home")}</Link> <span className="mx-1">/</span> <span className="text-ink">{title}</span>
       </nav>
 
       <div className="flex flex-wrap items-end justify-between gap-4 pb-6 pt-6 md:pt-10">
-        <div>
-          <h1 className="font-display text-4xl font-black md:text-5xl">{title}</h1>
-          <p className="mt-1 text-sm">{result.length} produk{cat ? `. ${cat.blurb}` : ""}</p>
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl font-black sm:text-4xl md:text-5xl">{title}</h1>
+          <p className="mt-1 text-sm">
+            {result.length} {tr("produk", "products")}
+            {cat && lang === "id" ? `. ${cat.blurb}` : ""}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-          <span className="font-medium uppercase text-ink">Urutkan</span>
-          {([["murah", "Harga terendah"], ["mahal", "Harga tertinggi"], ["baru", "Terbaru"]] as [Sort, string][]).map(([k, l]) => (
+          <span className="font-medium uppercase text-ink">{tr("Urutkan", "Sort")}</span>
+          {(
+            [
+              ["murah", tr("Harga terendah", "Lowest price")],
+              ["mahal", tr("Harga tertinggi", "Highest price")],
+              ["baru", tr("Terbaru", "Newest")],
+            ] as [Sort, string][]
+          ).map(([k, l]) => (
             <button key={k} type="button" aria-pressed={sort === k} onClick={() => setSort(k)} className={`uppercase ${sort === k ? "font-bold text-ink underline underline-offset-4" : "text-muted hover:text-ink"}`}>{l}</button>
           ))}
           <span className="ml-2 hidden items-center gap-3 md:flex">
-            <span className="uppercase">Tampilan</span>
-            <button type="button" aria-label="Tampilan daftar" aria-pressed={list} onClick={() => setList(true)} className={list ? "text-ink" : "text-muted"}><ListIcon className="h-5 w-5" /></button>
-            <button type="button" aria-label="Tampilan grid" aria-pressed={!list} onClick={() => setList(false)} className={!list ? "text-ink" : "text-muted"}><GridIcon className="h-5 w-5" /></button>
+            <span className="uppercase">{tr("Tampilan", "View")}</span>
+            <button type="button" aria-label={tr("Tampilan daftar", "List view")} aria-pressed={list} onClick={() => setList(true)} className={list ? "text-ink" : "text-muted"}><ListIcon className="h-5 w-5" /></button>
+            <button type="button" aria-label={tr("Tampilan grid", "Grid view")} aria-pressed={!list} onClick={() => setList(false)} className={!list ? "text-ink" : "text-muted"}><GridIcon className="h-5 w-5" /></button>
           </span>
           <button type="button" onClick={() => setDrawer(true)} className="border border-ink px-4 py-2 font-bold uppercase text-ink md:hidden">Filter{active ? ` (${active})` : ""}</button>
         </div>
       </div>
 
-      <div className="grid gap-8 md:grid-cols-[240px_1fr]">
+      <div className="grid gap-6 md:grid-cols-[224px_1fr] lg:grid-cols-[240px_1fr] lg:gap-8">
         <aside className="hidden md:block" aria-label="Filter">{filters}</aside>
 
-        <div>
+        <div className="min-w-0">
           {active > 0 && (
             <div className="mb-5 flex flex-wrap items-center gap-2 text-xs">
-              {[...colors].map((v) => <Chip key={v} label={v} onRemove={() => setColors(toggle(colors, v))} />)}
-              {[...sizes].map((v) => <Chip key={v} label={`Ukuran ${v}`} onRemove={() => setSizes(toggle(sizes, v))} />)}
-              {[...genders].map((v) => <Chip key={v} label={GENDER_LABEL[v]} onRemove={() => setGenders(toggle(genders, v))} />)}
-              {[...types].map((v) => <Chip key={v} label={TYPE_LABEL[v]} onRemove={() => setTypes(toggle(types, v))} />)}
-              {[...cats].map((v) => <Chip key={v} label={categories.find((c) => c.id === v)?.name ?? v} onRemove={() => setCats(toggle(cats, v))} />)}
-              {(min > 0 || effMax < maxPrice) && <Chip label={`${formatRupiah(min)} - ${formatRupiah(effMax)}`} onRemove={() => { setMin(0); setMax(null); }} />}
-              <button type="button" onClick={reset} className="ml-1 underline underline-offset-4 hover:text-ink">Hapus semua</button>
+              {[...colors].map((v) => <Chip key={v} label={v} removePrefix={removePrefix} onRemove={() => setColors(toggle(colors, v))} />)}
+              {[...sizes].map((v) => <Chip key={v} label={`${tr("Ukuran", "Size")} ${v}`} removePrefix={removePrefix} onRemove={() => setSizes(toggle(sizes, v))} />)}
+              {[...genders].map((v) => <Chip key={v} label={genderLabel(v)} removePrefix={removePrefix} onRemove={() => setGenders(toggle(genders, v))} />)}
+              {[...types].map((v) => <Chip key={v} label={typeLabel(v)} removePrefix={removePrefix} onRemove={() => setTypes(toggle(types, v))} />)}
+              {[...cats].map((v) => <Chip key={v} label={catLabel(v, categories.find((c) => c.id === v)?.name ?? v)} removePrefix={removePrefix} onRemove={() => setCats(toggle(cats, v))} />)}
+              {(min > 0 || effMax < maxPrice) && <Chip label={`${formatRupiah(min)} - ${formatRupiah(effMax)}`} removePrefix={removePrefix} onRemove={() => { setMin(0); setMax(null); }} />}
+              <button type="button" onClick={reset} className="ml-1 underline underline-offset-4 hover:text-ink">
+                {tr("Hapus semua", "Clear all")}
+              </button>
             </div>
           )}
 
           {result.length === 0 ? (
             <div className="py-20 text-center">
-              <p className="font-display text-2xl font-extrabold">Belum ada produk yang cocok</p>
-              <p className="mt-2 text-sm">Longgarkan filter, atau tanyakan stok ukuran khusus ke admin.</p>
+              <p className="font-display text-2xl font-extrabold text-ink">
+                {tr("Belum ada produk yang cocok", "No matching products")}
+              </p>
+              <p className="mt-2 text-sm">
+                {tr(
+                  "Longgarkan filter, atau tanyakan stok ukuran khusus ke admin.",
+                  "Clear some filters, or ask our admin about special sizes.",
+                )}
+              </p>
               <div className="mt-5 flex justify-center gap-3">
-                <button type="button" onClick={reset} className="hp-btn-primary px-6 py-3 text-xs font-bold uppercase text-white">Hapus filter</button>
-                <a href={waLink(`Halo, saya mencari ${title} tetapi belum menemukan yang cocok.`)} target="_blank" rel="noopener noreferrer" className="hp-btn-secondary flex items-center gap-2 border border-ink px-6 py-3 text-xs font-bold uppercase text-ink"><WhatsAppIcon className="h-4 w-4" /> Tanya admin</a>
+                <button type="button" onClick={reset} className="hp-btn-primary px-6 py-3 text-xs font-bold uppercase text-white">
+                  {tr("Hapus filter", "Clear filters")}
+                </button>
+                <a href={waLink(`Halo, saya mencari ${title} tetapi belum menemukan yang cocok.`)} target="_blank" rel="noopener noreferrer" className="hp-btn-secondary flex items-center gap-2 border border-ink px-6 py-3 text-xs font-bold uppercase text-ink">
+                  <WhatsAppIcon className="h-4 w-4" /> {tr("Tanya admin", "Ask admin")}
+                </a>
               </div>
             </div>
           ) : (
@@ -259,9 +357,14 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
 
           {result.length > limit && (
             <div className="mt-12 text-center">
-              <p className="mb-3 text-xs text-muted">Menampilkan {limit} dari {result.length} produk</p>
+              <p className="mb-3 text-xs text-muted">
+                {tr(
+                  `Menampilkan ${limit} dari ${result.length} produk`,
+                  `Showing ${limit} of ${result.length} products`,
+                )}
+              </p>
               <button type="button" onClick={() => setLimit(limit + PAGE)} className="hp-btn-secondary inline-flex items-center gap-2 border border-ink px-8 py-3 text-xs font-bold uppercase text-ink">
-                Tampilkan lebih banyak <ChevronDown className="h-4 w-4" />
+                {tr("Tampilkan lebih banyak", "Show more")} <ChevronDown className="h-4 w-4" />
               </button>
             </div>
           )}
@@ -278,19 +381,21 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
         <button
           type="button"
           className={`hp-overlay absolute inset-0 bg-black/50 transition-opacity duration-300 ${drawer ? "is-open visible opacity-100" : "invisible opacity-0"}`}
-          aria-label="Tutup filter"
+          aria-label={tr("Tutup filter", "Close filter")}
           tabIndex={drawer ? 0 : -1}
           onClick={() => setDrawer(false)}
         />
         <div className={`hp-drawer-right absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col bg-white transition-transform duration-700 ease-[cubic-bezier(0.19,1,0.22,1)] ${drawer ? "is-open visible translate-x-0" : "invisible translate-x-full"}`}>
           <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
             <span className="font-display text-xl font-extrabold">Filter</span>
-            <button type="button" aria-label="Tutup" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)}><CloseIcon className="h-6 w-6" /></button>
+            <button type="button" aria-label={tr("Tutup", "Close")} tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)}><CloseIcon className="h-6 w-6" /></button>
           </div>
           <div className={`hp-drawer-content flex-1 overflow-y-auto p-4 transition-opacity duration-600 ${drawer ? "opacity-100" : "opacity-0"}`}>{filters}</div>
           <div className={`hp-drawer-footer flex gap-3 border-t border-neutral-200 bg-white p-4 transition-all duration-400 delay-200 ease-[cubic-bezier(0.165,0.84,0.44,1)] ${drawer ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"}`}>
             <button type="button" tabIndex={drawer ? 0 : -1} onClick={reset} className="hp-btn-secondary flex-1 border border-ink py-3 text-xs font-bold uppercase text-ink hover:bg-ink hover:text-white">Reset</button>
-            <button type="button" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} className="hp-btn-primary flex-1 bg-ink py-3 text-xs font-bold uppercase text-white hover:bg-neutral-800">Lihat {result.length} produk</button>
+            <button type="button" tabIndex={drawer ? 0 : -1} onClick={() => setDrawer(false)} className="hp-btn-primary flex-1 bg-ink py-3 text-xs font-bold uppercase text-white hover:bg-neutral-800">
+              {tr(`Lihat ${result.length} produk`, `View ${result.length} products`)}
+            </button>
           </div>
         </div>
       </div>
@@ -298,11 +403,11 @@ function CollectionView({ slug, q, tipe, warna }: { slug: string; q: string; tip
   );
 }
 
-function Chip({ label, onRemove }: { label: string; onRemove: () => void }) {
+function Chip({ label, removePrefix, onRemove }: { label: string; removePrefix: string; onRemove: () => void }) {
   return (
     <span className="inline-flex items-center gap-1.5 border border-neutral-300 bg-soft px-2.5 py-1 text-ink">
       {label}
-      <button type="button" aria-label={`Hapus filter ${label}`} onClick={onRemove}><CloseIcon className="h-3 w-3" /></button>
+      <button type="button" aria-label={`${removePrefix} ${label}`} onClick={onRemove}><CloseIcon className="h-3 w-3" /></button>
     </span>
   );
 }

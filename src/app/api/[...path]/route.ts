@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-const BACKEND_URL = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
+const BACKEND_URL = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 const HOP_BY_HOP = new Set([
   "host",
@@ -47,17 +47,23 @@ async function proxy(request: NextRequest): Promise<Response> {
   });
 
   // Preserve every Set-Cookie header (e.g. sessionid + csrftoken sent together).
+  // When running frontend locally over plain http:// against an HTTPS backend,
+  // drop the Secure attribute so every browser stores session & CSRF cookies.
+  const isLocalHttp = request.nextUrl.protocol === "http:";
+  const normalizeCookie = (cookie: string) =>
+    isLocalHttp ? cookie.replace(/;\s*Secure\b/gi, "") : cookie;
+
   const setCookies =
     typeof upstream.headers.getSetCookie === "function"
       ? upstream.headers.getSetCookie()
       : [];
   if (setCookies.length > 0) {
     for (const cookie of setCookies) {
-      resHeaders.append("set-cookie", cookie);
+      resHeaders.append("set-cookie", normalizeCookie(cookie));
     }
   } else {
     const singleCookie = upstream.headers.get("set-cookie");
-    if (singleCookie) resHeaders.append("set-cookie", singleCookie);
+    if (singleCookie) resHeaders.append("set-cookie", normalizeCookie(singleCookie));
   }
 
   return new Response(upstream.body, {

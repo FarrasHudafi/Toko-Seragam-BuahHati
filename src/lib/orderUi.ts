@@ -1,4 +1,5 @@
 import type { OrderStatus } from "@/lib/api";
+import type { ShopLang } from "@/context/PreferencesContext";
 
 export type OrderStatusFilter = "ALL" | OrderStatus;
 
@@ -8,6 +9,7 @@ export interface StatusMeta {
   dotClass: string;
 }
 
+/* Admin dashboard status tokens (includes admin indigo and dark mode). */
 export const STATUS_META: Record<OrderStatus, StatusMeta> = {
   PENDING: {
     label: "Menunggu",
@@ -35,6 +37,30 @@ export const STATUS_META: Record<OrderStatus, StatusMeta> = {
   },
 };
 
+/* Storefront customer status tokens — strictly aligned with DESIGN.md (no admin indigo, square corners). */
+export const STOREFRONT_STATUS_META: Record<OrderStatus, StatusMeta> = {
+  PENDING: {
+    label: "Menunggu ongkir",
+    badgeClass: "border-neutral-300 bg-soft text-ink",
+    dotClass: "bg-amber-500",
+  },
+  CONFIRMED: {
+    label: "Siap dibayar",
+    badgeClass: "border-ink bg-brand text-ink",
+    dotClass: "bg-ink",
+  },
+  PAID: {
+    label: "Lunas",
+    badgeClass: "border-emerald-700/30 bg-emerald-50 text-emerald-900",
+    dotClass: "bg-emerald-700",
+  },
+  REJECTED: {
+    label: "Ditolak",
+    badgeClass: "border-promo/35 bg-promo/5 text-promo",
+    dotClass: "bg-promo",
+  },
+};
+
 export const ORDER_FILTER_TABS: Array<{ key: OrderStatusFilter; label: string }> = [
   { key: "ALL", label: "Semua" },
   { key: "PENDING", label: "Menunggu" },
@@ -43,9 +69,61 @@ export const ORDER_FILTER_TABS: Array<{ key: OrderStatusFilter; label: string }>
   { key: "REJECTED", label: "Ditolak" },
 ];
 
-export function formatDateTime(iso: string): string {
+export const STOREFRONT_FILTER_TABS: Array<{ key: OrderStatusFilter; label: string }> = [
+  { key: "ALL", label: "Semua" },
+  { key: "PENDING", label: "Menunggu ongkir" },
+  { key: "CONFIRMED", label: "Siap dibayar" },
+  { key: "PAID", label: "Lunas" },
+  { key: "REJECTED", label: "Ditolak" },
+];
+
+const ADMIN_STATUS_LABEL_EN: Record<OrderStatus, string> = {
+  PENDING: "Pending",
+  CONFIRMED: "Confirmed",
+  PAID: "Paid",
+  REJECTED: "Rejected",
+};
+
+const STOREFRONT_STATUS_LABEL_EN: Record<OrderStatus, string> = {
+  PENDING: "Awaiting shipping",
+  CONFIRMED: "Ready to pay",
+  PAID: "Paid",
+  REJECTED: "Rejected",
+};
+
+export function getOrderStatusLabel(
+  status: OrderStatus,
+  lang: ShopLang = "id",
+  variant: "admin" | "storefront" = "admin",
+): string {
+  if (lang === "en") {
+    return variant === "storefront"
+      ? STOREFRONT_STATUS_LABEL_EN[status]
+      : ADMIN_STATUS_LABEL_EN[status];
+  }
+  return variant === "storefront"
+    ? STOREFRONT_STATUS_META[status].label
+    : STATUS_META[status].label;
+}
+
+export function getOrderFilterTabs(
+  lang: ShopLang = "id",
+): Array<{ key: OrderStatusFilter; label: string }> {
+  if (lang === "en") {
+    return [
+      { key: "ALL", label: "All" },
+      { key: "PENDING", label: "Pending" },
+      { key: "CONFIRMED", label: "Confirmed" },
+      { key: "PAID", label: "Paid" },
+      { key: "REJECTED", label: "Rejected" },
+    ];
+  }
+  return ORDER_FILTER_TABS;
+}
+
+export function formatDateTime(iso: string, lang: ShopLang = "id"): string {
   try {
-    return new Date(iso).toLocaleString("id-ID", {
+    return new Date(iso).toLocaleString(lang === "en" ? "en-US" : "id-ID", {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -57,11 +135,12 @@ export function formatDateTime(iso: string): string {
   }
 }
 
-export function formatShortDate(iso: string): string {
+export function formatShortDate(iso: string, lang: ShopLang = "id"): string {
   try {
-    return new Date(iso).toLocaleDateString("id-ID", {
+    return new Date(iso).toLocaleDateString(lang === "en" ? "en-US" : "id-ID", {
       day: "numeric",
       month: "short",
+      year: "numeric",
     });
   } catch {
     return iso;

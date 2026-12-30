@@ -5,12 +5,13 @@ import {
   motion,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
 } from "framer-motion";
 
 interface ParallaxTokenProps {
   children: ReactNode;
-  /** Faktor kedalaman (-1.2 .. 1.2) seperti `data-depth` di frein.me */
+  /** Faktor kedalaman (-1.2 .. 1.2) */
   depth?: number;
   /** Rotasi awal (derajat) sebelum scroll */
   initialRotate?: number;
@@ -19,11 +20,12 @@ interface ParallaxTokenProps {
   className?: string;
 }
 
+const TOKEN_SPRING = { stiffness: 120, damping: 28, mass: 0.4 };
+
 /**
  * ParallaxToken
- * Terinspirasi dari `.parallax-token` & `.work-orbit` di frein.me:
- * Menggerakkan elemen pada sumbu X, Y, dan rotasi proporsional terhadap `depth`
- * mengikuti scroll 1:1 tanpa lag.
+ * Menggerakkan token dekoratif pada sumbu X, Y, dan rotasi proporsional
+ * terhadap `depth` dengan peredaman spring halus.
  */
 export function ParallaxToken({
   children,
@@ -36,15 +38,14 @@ export function ParallaxToken({
   const reduced = useReducedMotion() === true;
 
   const { scrollY } = useScroll();
+  const smoothScrollY = useSpring(scrollY, TOKEN_SPRING);
 
-  // Formula terinspirasi frein.me (x = 45*depth, y = -160*depth, rot = 90*depth)
-  // dalam rentang scroll 0..700px pertama
-  const x = useTransform(scrollY, [0, 700], [0, 40 * depth]);
-  const y = useTransform(scrollY, [0, 700], [0, -150 * depth]);
+  const x = useTransform(smoothScrollY, [0, 700], [0, 36 * depth]);
+  const y = useTransform(smoothScrollY, [0, 700], [0, -135 * depth]);
   const rotate = useTransform(
-    scrollY,
+    smoothScrollY,
     [0, 700],
-    [initialRotate, initialRotate + 85 * depth],
+    [initialRotate, initialRotate + 75 * depth],
   );
 
   if (reduced) {
@@ -63,12 +64,12 @@ export function ParallaxToken({
     <motion.div
       ref={ref}
       className={className}
-      style={{ x, y, rotate, willChange: "transform" }}
-      initial={{ opacity: 0, scale: 0.7 }}
+      style={{ x, y, rotate }}
+      initial={{ opacity: 0, scale: 0.75 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{
         delay: enterDelay,
-        duration: 0.7,
+        duration: 0.75,
         ease: [0.22, 1, 0.36, 1],
       }}
     >

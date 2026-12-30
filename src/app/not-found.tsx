@@ -39,7 +39,7 @@ export default function NotFound() {
           <Link href="/kategori/semua" className="text-body transition-colors duration-200 hover:text-ink">
             Kategori
           </Link>
-          <Link href="/kontak" className="text-body transition-colors duration-200 hover:text-ink">
+          <Link href="/#kontak" className="text-body transition-colors duration-200 hover:text-ink">
             Kontak
           </Link>
         </nav>

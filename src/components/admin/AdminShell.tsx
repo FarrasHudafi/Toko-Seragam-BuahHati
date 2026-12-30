@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { AdminThemeProvider, useAdminTheme } from "@/context/AdminThemeContext";
+import { usePreferences } from "@/context/PreferencesContext";
 import {
   CloseIcon,
   ExternalIcon,
@@ -22,41 +23,70 @@ import {
 
 interface NavItem {
   href: string;
-  label: string;
+  labelId: string;
+  labelEn: string;
   icon: (p: React.SVGProps<SVGSVGElement>) => React.JSX.Element;
   exact?: boolean;
-  soon?: boolean;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/admin", label: "Overview", icon: GridIcon, exact: true },
-  { href: "/admin/pesanan", label: "Pesanan", icon: ListIcon },
-  { href: "/admin/produk", label: "Produk", icon: TagIcon },
-  { href: "#", label: "Pelanggan", icon: UserIcon, soon: true },
-  { href: "#", label: "Pengaturan", icon: SettingsIcon, soon: true },
+  { href: "/admin", labelId: "Overview", labelEn: "Overview", icon: GridIcon, exact: true },
+  { href: "/admin/pesanan", labelId: "Pesanan", labelEn: "Orders", icon: ListIcon },
+  { href: "/admin/produk", labelId: "Produk", labelEn: "Products", icon: TagIcon },
+  { href: "/admin/pelanggan", labelId: "Pelanggan", labelEn: "Customers", icon: UserIcon },
+  { href: "/admin/pengaturan", labelId: "Pengaturan", labelEn: "Settings", icon: SettingsIcon },
 ];
 
 function isItemActive(item: NavItem, pathname: string): boolean {
-  if (item.soon) return false;
   return item.exact ? pathname === item.href : pathname.startsWith(item.href);
 }
 
-function pageMeta(pathname: string): { title: string; subtitle: string } {
+function pageMeta(
+  pathname: string,
+  tr: (idText: string, enText: string) => string,
+): { title: string; subtitle: string } {
   if (pathname.startsWith("/admin/pesanan")) {
     return {
-      title: "Manajemen Pesanan",
-      subtitle: "Pantau transaksi masuk, atur ongkos kirim, dan perbarui status pesanan",
+      title: tr("Manajemen Pesanan", "Order Management"),
+      subtitle: tr(
+        "Pantau transaksi masuk, atur ongkos kirim, dan perbarui status pesanan",
+        "Monitor incoming orders, set shipping fees, and update order statuses",
+      ),
     };
   }
   if (pathname.startsWith("/admin/produk")) {
     return {
-      title: "Manajemen Produk",
-      subtitle: "Kelola katalog: tambah, ubah, hapus produk serta unggah dan urut gambar",
+      title: tr("Manajemen Produk", "Product Management"),
+      subtitle: tr(
+        "Kelola katalog: tambah, ubah, hapus produk serta unggah dan urut gambar",
+        "Manage catalog: add, edit, delete products and upload or reorder images",
+      ),
+    };
+  }
+  if (pathname.startsWith("/admin/pelanggan")) {
+    return {
+      title: tr("Manajemen Pelanggan", "Customer Management"),
+      subtitle: tr(
+        "Direktori akun pembeli, statistik belanja, dan pengaturan peran akun",
+        "Customer account directory, spending stats, and account role controls",
+      ),
+    };
+  }
+  if (pathname.startsWith("/admin/pengaturan")) {
+    return {
+      title: tr("Pengaturan Toko & Akun", "Store & Account Settings"),
+      subtitle: tr(
+        "Profil toko, info rekening pembayaran, keamanan akun admin, dan status sistem",
+        "Store profile, payment details, admin account security, and system status",
+      ),
     };
   }
   return {
     title: "Overview",
-    subtitle: "Ringkasan performa toko dan aktivitas pesanan terbaru",
+    subtitle: tr(
+      "Ringkasan performa toko dan aktivitas pesanan terbaru",
+      "Overview of store performance and recent order activity",
+    ),
   };
 }
 
@@ -76,19 +106,21 @@ function SidebarContent({
   onNavigate?: () => void;
 }) {
   const { user, logout } = useAuth();
+  const { isDark } = useAdminTheme();
+  const { tr } = usePreferences();
   const router = useRouter();
 
   return (
-    <div className="flex h-full flex-col border-r border-admin-line bg-admin-sidebar text-slate-700 transition-colors dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-      {/* Brand header — tetap kontras di mode terang maupun gelap */}
-      <div className="border-b border-admin-line px-5 py-5 dark:border-slate-800">
+    <div className="flex h-full flex-col border-r border-admin-line bg-admin-sidebar text-slate-700 transition-colors dark:border-[#272b36] dark:bg-[#15171d] dark:text-[#d4d4d8]">
+      {/* Brand header — logo transparan merah crimson & emas di mode gelap */}
+      <div className="border-b border-admin-line px-5 py-5 dark:border-[#272b36]">
         <Link
           href="/admin"
           onClick={onNavigate}
-          className="block rounded-xl bg-slate-50/80 px-3 py-3 ring-1 ring-slate-200/70 transition-colors hover:bg-slate-100/80 dark:bg-white/95 dark:ring-white/20 dark:hover:bg-white"
+          className="block rounded-xl bg-slate-50/80 px-3 py-3 ring-1 ring-slate-200/70 transition-colors hover:bg-slate-100/80 dark:bg-[#1a1c22] dark:ring-[#272b36] dark:hover:bg-[#20232c]"
         >
           <Image
-            src="/images/logo-buah-hati.svg"
+            src={isDark ? "/images/logo-buah-hati-dark.svg" : "/images/logo-buah-hati.svg"}
             alt="Seragam Buah Hati"
             width={1800}
             height={503}
@@ -106,28 +138,13 @@ function SidebarContent({
       </div>
 
       {/* Nav */}
-      <nav aria-label="Menu admin" className="flex-1 space-y-1.5 overflow-y-auto px-3.5 py-5">
+      <nav aria-label={tr("Menu admin", "Admin menu")} className="flex-1 space-y-1.5 overflow-y-auto px-3.5 py-5">
         <p className="px-2.5 pb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400 dark:text-slate-500">
-          Menu Utama
+          {tr("Menu Utama", "Main Menu")}
         </p>
         {NAV_ITEMS.map((item) => {
           const active = isItemActive(item, pathname);
           const Icon = item.icon;
-          if (item.soon) {
-            return (
-              <span
-                key={item.label}
-                aria-disabled="true"
-                className="flex cursor-not-allowed items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-400 dark:text-slate-500"
-              >
-                <Icon className="h-4.5 w-4.5 shrink-0 text-slate-400 dark:text-slate-600" />
-                <span className="flex-1">{item.label}</span>
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:bg-slate-800 dark:text-slate-400">
-                  Segera
-                </span>
-              </span>
-            );
-          }
           return (
             <Link
               key={item.href}
@@ -147,7 +164,7 @@ function SidebarContent({
                     : "text-slate-400 group-hover:text-indigo-600 dark:text-slate-500 dark:group-hover:text-indigo-400"
                 }`}
               />
-              <span className="flex-1">{item.label}</span>
+              <span className="flex-1">{tr(item.labelId, item.labelEn)}</span>
               {active && <span className="h-1.5 w-1.5 rounded-full bg-white/90" aria-hidden="true" />}
             </Link>
           );
@@ -177,7 +194,7 @@ function SidebarContent({
             onClick={onNavigate}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
           >
-            <ExternalIcon className="h-3.5 w-3.5" /> Toko
+            <ExternalIcon className="h-3.5 w-3.5" /> {tr("Toko", "Store")}
           </Link>
           <button
             type="button"
@@ -187,7 +204,7 @@ function SidebarContent({
             }}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
           >
-            <LogOutIcon className="h-3.5 w-3.5" /> Keluar
+            <LogOutIcon className="h-3.5 w-3.5" /> {tr("Keluar", "Sign Out")}
           </button>
         </div>
       </div>
@@ -198,6 +215,7 @@ function SidebarContent({
 function AdminShellInner({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth();
   const { isDark, toggleTheme } = useAdminTheme();
+  const { lang, setLang, tr } = usePreferences();
   const router = useRouter();
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -221,7 +239,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
     setDrawerOpen(false);
   }
 
-  const shellClass = `admin-shell min-h-screen bg-admin-bg text-slate-700 transition-colors dark:bg-slate-950 dark:text-slate-300 ${
+  const shellClass = `admin-shell min-h-screen bg-admin-bg text-slate-700 transition-colors dark:bg-[#0d0e11] dark:text-[#d4d4d8] ${
     isDark ? "admin-dark" : ""
   }`;
 
@@ -233,14 +251,14 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-3 rounded-2xl border border-admin-line bg-white px-5 py-3.5 shadow-sm dark:bg-slate-900">
           <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-indigo-600 dark:bg-indigo-400" aria-hidden="true" />
           <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
-            Memeriksa sesi admin...
+            {tr("Memeriksa sesi admin...", "Verifying admin session...")}
           </p>
         </div>
       </div>
     );
   }
 
-  const meta = pageMeta(pathname);
+  const meta = pageMeta(pathname, tr);
 
   return (
     <div className={shellClass}>
@@ -251,17 +269,17 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
 
       {/* Mobile drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu admin">
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={tr("Menu admin", "Admin menu")}>
           <button
             type="button"
-            aria-label="Tutup menu"
+            aria-label={tr("Tutup menu", "Close menu")}
             onClick={() => setDrawerOpen(false)}
             className="absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]"
           />
           <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-2xl">
             <button
               type="button"
-              aria-label="Tutup menu"
+              aria-label={tr("Tutup menu", "Close menu")}
               onClick={() => setDrawerOpen(false)}
               className="absolute right-3 top-4 z-10 rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 shadow-sm hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
             >
@@ -273,20 +291,20 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Main column */}
-      <div className="flex min-h-screen flex-col lg:pl-64">
+      <div className="flex min-h-screen min-w-0 flex-col lg:pl-64">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-admin-line bg-white/85 px-4 backdrop-blur-md transition-colors dark:border-slate-800 dark:bg-slate-900/90 md:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-admin-line bg-white/85 px-3 backdrop-blur-md transition-colors dark:border-[#272b36] dark:bg-[#15171d]/90 sm:gap-3 sm:px-4 md:px-8">
           <button
             type="button"
-            aria-label="Buka menu admin"
+            aria-label={tr("Buka menu admin", "Open admin menu")}
             onClick={() => setDrawerOpen(true)}
-            className="rounded-xl border border-slate-200 bg-white p-2 text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:hidden"
+            className="shrink-0 rounded-xl border border-slate-200 bg-white p-2 text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 lg:hidden"
           >
             <MenuIcon className="h-5 w-5" />
           </button>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2.5">
-              <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              <h1 className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-slate-50 sm:text-lg">
                 {meta.title}
               </h1>
               <span className="hidden rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400 sm:inline-block">
@@ -297,24 +315,62 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               {meta.subtitle}
             </p>
           </div>
-          <div className="ml-auto flex items-center gap-2.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            <div
+              role="group"
+              aria-label={tr("Pilih bahasa", "Select language")}
+              className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5 text-[11px] font-bold shadow-2xs dark:border-slate-700 dark:bg-slate-800"
+            >
+              <button
+                type="button"
+                aria-pressed={lang === "id"}
+                onClick={() => setLang("id")}
+                className={`rounded-lg px-2 py-1 transition-colors sm:px-2.5 sm:py-1.5 ${
+                  lang === "id"
+                    ? "bg-indigo-600 text-white dark:bg-indigo-500"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                ID
+              </button>
+              <button
+                type="button"
+                aria-pressed={lang === "en"}
+                onClick={() => setLang("en")}
+                className={`rounded-lg px-2 py-1 transition-colors sm:px-2.5 sm:py-1.5 ${
+                  lang === "en"
+                    ? "bg-indigo-600 text-white dark:bg-indigo-500"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                EN
+              </button>
+            </div>
             <button
               type="button"
               onClick={toggleTheme}
               aria-pressed={isDark}
-              aria-label={isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
-              title={isDark ? "Beralih ke mode terang" : "Beralih ke mode gelap"}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300"
+              aria-label={
+                isDark
+                  ? tr("Aktifkan mode terang", "Switch to light mode")
+                  : tr("Aktifkan mode gelap", "Switch to dark mode")
+              }
+              title={
+                isDark
+                  ? tr("Beralih ke mode terang", "Switch to light mode")
+                  : tr("Beralih ke mode gelap", "Switch to dark mode")
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300 sm:px-3"
             >
               {isDark ? (
                 <>
                   <SunIcon className="h-4 w-4 text-amber-400" />
-                  <span className="hidden sm:inline">Mode Terang</span>
+                  <span className="hidden sm:inline">{tr("Mode Terang", "Light Mode")}</span>
                 </>
               ) : (
                 <>
                   <MoonIcon className="h-4 w-4 text-indigo-600" />
-                  <span className="hidden sm:inline">Mode Gelap</span>
+                  <span className="hidden sm:inline">{tr("Mode Gelap", "Dark Mode")}</span>
                 </>
               )}
             </button>
@@ -322,7 +378,7 @@ function AdminShellInner({ children }: { children: React.ReactNode }) {
               href="/"
               className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:border-indigo-200 hover:bg-indigo-50/50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-indigo-500/40 dark:hover:bg-indigo-500/15 dark:hover:text-indigo-300 sm:inline-flex"
             >
-              <ExternalIcon className="h-3.5 w-3.5" /> Lihat Toko
+              <ExternalIcon className="h-3.5 w-3.5" /> {tr("Lihat Toko", "View Store")}
             </Link>
           </div>
         </header>

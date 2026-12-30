@@ -4,9 +4,16 @@ import Link from "next/link";
 import { useState } from "react";
 import { HeartIcon } from "./Icons";
 import ProductImage from "./ProductImage";
-import { discountPercent, GENDER_LABEL, type Product } from "@/data/catalog";
+import { discountPercent, GENDER_LABEL, type Gender, type Product } from "@/data/catalog";
 import { formatRupiah } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
+import { usePreferences } from "@/context/PreferencesContext";
+
+const GENDER_LABEL_EN: Record<Gender, string> = {
+  putra: "Boys",
+  putri: "Girls",
+  unisex: "Unisex",
+};
 
 export default function ProductCard({
   product,
@@ -18,6 +25,7 @@ export default function ProductCard({
   list?: boolean;
 }) {
   const { wishlist, toggleWishlist, addToCart } = useStore();
+  const { lang, tr } = usePreferences();
   const [color, setColor] = useState(product.colors[0].name);
   const [size, setSize] = useState<string | null>(null);
   const wished = wishlist.includes(product.slug);
@@ -26,7 +34,7 @@ export default function ProductCard({
   const extra = product.sizes.length - shownSizes.length;
 
   return (
-    <article className={`hp-card group relative flex transition-transform duration-550 ease-in-out ${list ? "gap-6" : "hp-card-scale flex-col hover:scale-105"}`}>
+    <article className={`hp-card group relative flex transition-transform duration-550 ease-in-out ${list ? "gap-4 sm:gap-6" : "flex-col md:hover:scale-[1.03]"}`}>
       <div className={`relative ${list ? "w-44 shrink-0 sm:w-56" : ""}`}>
         <Link href={`/produk/${product.slug}`} className="relative block aspect-square overflow-hidden bg-soft" aria-label={product.name}>
           <div className="hp-card-main-img h-full w-full transition-opacity duration-500 group-hover:opacity-0">
@@ -43,18 +51,24 @@ export default function ProductCard({
           type="button"
           onClick={() => toggleWishlist(product.slug)}
           aria-pressed={wished}
-          aria-label={wished ? `Hapus ${product.name} dari wishlist` : `Simpan ${product.name} ke wishlist`}
+          aria-label={
+            wished
+              ? tr(`Hapus ${product.name} dari wishlist`, `Remove ${product.name} from wishlist`)
+              : tr(`Simpan ${product.name} ke wishlist`, `Save ${product.name} to wishlist`)
+          }
           className="absolute right-2 top-2 grid h-9 w-9 place-items-center text-ink transition-transform duration-200 hover:scale-110"
         >
           <HeartIcon className="h-5 w-5" filled={wished} />
         </button>
       </div>
 
-      <div className={`${list ? "flex-1" : "mt-3"} text-sm`}>
+      <div className={`${list ? "min-w-0 flex-1" : "mt-3"} text-sm`}>
         <Link href={`/produk/${product.slug}`} className={`block text-ink hover:underline ${caps ? "text-xs font-medium uppercase tracking-[0.12em]" : ""}`}>
           {product.name}
         </Link>
-        <p className="mt-1 text-xs text-muted">{GENDER_LABEL[product.gender]}</p>
+        <p className="mt-1 text-xs text-muted">
+          {lang === "en" ? GENDER_LABEL_EN[product.gender] : GENDER_LABEL[product.gender]}
+        </p>
         <p className="mt-1.5 flex flex-wrap items-center gap-2 text-ink">
           <span>{formatRupiah(product.price)}</span>
           {pct > 0 && (
@@ -67,8 +81,8 @@ export default function ProductCard({
 
         {product.colors.length > 1 && (
           <div className="mt-3">
-            <p className="text-ink">Pilih Warna</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Warna">
+            <p className="text-ink">{tr("Pilih Warna", "Choose Color")}</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5" role="radiogroup" aria-label={tr("Warna", "Color")}>
               {product.colors.map((c) => (
                 <button
                   key={c.name}
@@ -88,8 +102,8 @@ export default function ProductCard({
         )}
 
         <div className="mt-3">
-          <p className="text-ink">Pilih Ukuran</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Ukuran">
+          <p className="text-ink">{tr("Pilih Ukuran", "Choose Size")}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={tr("Ukuran", "Size")}>
             {shownSizes.map((s) => {
               const out = product.soldOut?.includes(s);
               return (
@@ -118,7 +132,7 @@ export default function ProductCard({
             onClick={() => addToCart(product.slug, color, size)}
             className="hp-quick-add is-visible hp-btn-primary fade-in mt-3 w-full bg-ink py-2.5 text-xs font-bold uppercase text-white hover:bg-neutral-800"
           >
-            Tambah ke tas
+            {tr("Tambah ke tas", "Add to bag")}
           </button>
         )}
       </div>

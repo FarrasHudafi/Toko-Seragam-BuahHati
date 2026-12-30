@@ -6,7 +6,7 @@ import { useMotion } from "./SmoothScroll";
 /**
  * ScrollProgress
  * Garis tipis di atas halaman yang `scaleX`-nya mengikuti posisi scroll.
- * Menggunakan transform langsung (tanpa re-render React).
+ * Menggunakan transform langsung di layer compositor (tanpa re-render React).
  */
 export function ScrollProgress() {
   const ref = useRef<HTMLDivElement>(null);
@@ -24,7 +24,11 @@ export function ScrollProgress() {
     <div
       ref={ref}
       className="fixed top-0 left-0 z-[80] h-[3px] w-full origin-left bg-brand"
-      style={{ transform: "scaleX(0)", pointerEvents: "none" }}
+      style={{
+        transform: "scaleX(0)",
+        willChange: "transform",
+        pointerEvents: "none",
+      }}
       aria-hidden="true"
     />
   );

@@ -7,12 +7,14 @@ import ProductImage from "@/components/ProductImage";
 import { MinusIcon, PlusIcon, TruckIcon, WhatsAppIcon, CheckCircleIcon } from "@/components/Icons";
 import { useStore } from "@/context/StoreContext";
 import { useAuth } from "@/context/AuthContext";
+import { usePreferences } from "@/context/PreferencesContext";
 import { formatRupiah, SITE } from "@/lib/site";
 import { createOrder, invoiceUrl, ApiError, type OrderDTO } from "@/lib/api";
 
 export default function CartPage() {
   const { ready: storeReady, lines, totalQty, subtotal, setQty, removeLine, clearCart } = useStore();
   const { user, ready: authReady } = useAuth();
+  const { tr } = usePreferences();
 
   const [form, setForm] = useState({ nama: "", telepon: "", sekolah: "", alamat: "", catatan: "" });
   const [submitting, setSubmitting] = useState(false);
@@ -56,8 +58,8 @@ export default function CartPage() {
   // ── Loading ────────────────────────────────────────────────────────
   if (!storeReady || !authReady) {
     return (
-      <PageShell title="Tas Belanja" intro="Memuat...">
-        <p className="py-12 text-sm">Memuat tas belanja...</p>
+      <PageShell title={tr("Tas Belanja", "Shopping Bag")} intro={tr("Memuat...", "Loading...")}>
+        <p className="py-12 text-sm">{tr("Memuat tas belanja...", "Loading shopping bag...")}</p>
       </PageShell>
     );
   }
@@ -184,11 +186,29 @@ export default function CartPage() {
   // ── Empty cart ────────────────────────────────────────────────────
   if (lines.length === 0) {
     return (
-      <PageShell title="Tas Belanja" intro="Periksa pesanan, isi data pengiriman, lalu kirim. Admin mengonfirmasi stok, ongkir dan cara pembayaran.">
+      <PageShell
+        title={tr("Tas Belanja", "Shopping Bag")}
+        intro={tr(
+          "Periksa pesanan, isi data pengiriman, lalu kirim. Admin mengonfirmasi stok, ongkir dan cara pembayaran.",
+          "Review your items, enter shipping details, and submit. Admin confirms stock, shipping fee, and payment.",
+        )}
+      >
         <div className="py-16 text-center">
-          <p className="font-display text-2xl font-extrabold">Tas Anda masih kosong</p>
-          <p className="mt-2 text-sm">Pilih seragam, tentukan warna dan ukuran, lalu tambahkan ke tas.</p>
-          <Link href="/kategori/semua" className="hp-btn-primary mt-6 inline-block bg-ink px-10 py-4 text-xs font-bold uppercase text-white hover:bg-neutral-800">Mulai belanja</Link>
+          <p className="font-display text-2xl font-extrabold text-ink">
+            {tr("Tas Anda masih kosong", "Your shopping bag is empty")}
+          </p>
+          <p className="mt-2 text-sm">
+            {tr(
+              "Pilih seragam, tentukan warna dan ukuran, lalu tambahkan ke tas.",
+              "Pick a uniform, choose color and size, then add it to your bag.",
+            )}
+          </p>
+          <Link
+            href="/kategori/semua"
+            className="hp-btn-primary mt-6 inline-block bg-ink px-10 py-4 text-xs font-bold uppercase text-white hover:bg-neutral-800"
+          >
+            {tr("Mulai belanja", "Start shopping")}
+          </Link>
         </div>
       </PageShell>
     );
@@ -203,14 +223,14 @@ export default function CartPage() {
           <section aria-label="Isi tas">
             <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
               {lines.map((l) => (
-                <li key={`${l.slug}|${l.color}|${l.size}`} className="flex gap-4 py-5">
-                  <Link href={`/produk/${l.slug}`} className="block h-28 w-28 shrink-0 overflow-hidden">
+                <li key={`${l.slug}|${l.color}|${l.size}`} className="flex gap-3 py-5 sm:gap-4">
+                  <Link href={`/produk/${l.slug}`} className="block h-20 w-20 shrink-0 overflow-hidden sm:h-28 sm:w-28">
                     <ProductImage product={l.product} color={l.color} />
                   </Link>
-                  <div className="flex flex-1 flex-col text-sm">
-                    <div className="flex justify-between gap-4">
+                  <div className="flex min-w-0 flex-1 flex-col text-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                       <Link href={`/produk/${l.slug}`} className="font-medium text-ink hover:underline">{l.product.name}</Link>
-                      <span className="font-bold text-ink">{formatRupiah(l.product.price * l.qty)}</span>
+                      <span className="shrink-0 font-bold text-ink">{formatRupiah(l.product.price * l.qty)}</span>
                     </div>
                     <p className="mt-1 text-muted">{l.color} / Ukuran {l.size}</p>
                     <div className="mt-auto flex items-center justify-between pt-3">
@@ -232,14 +252,27 @@ export default function CartPage() {
           </section>
 
           {/* Login prompt */}
-          <aside aria-label="Login diperlukan" className="h-fit bg-soft p-6">
-            <h2 className="font-display text-xl font-extrabold">Login Diperlukan</h2>
-            <p className="mt-3 text-sm text-muted">Silakan login atau daftar akun untuk melanjutkan pesanan Anda. Pesanan Anda tersimpan dan tidak akan hilang.</p>
+          <aside aria-label={tr("Login diperlukan", "Login required")} className="h-fit bg-soft p-6">
+            <h2 className="font-display text-xl font-extrabold">
+              {tr("Login Diperlukan", "Sign In Required")}
+            </h2>
+            <p className="mt-3 text-sm text-muted">
+              {tr(
+                "Silakan login atau daftar akun untuk melanjutkan pesanan Anda. Pesanan Anda tersimpan dan tidak akan hilang.",
+                "Please sign in or create an account to complete your order. Your cart items are safely saved.",
+              )}
+            </p>
             <div className="mt-6 space-y-3">
-              <Link href="/login?next=/keranjang" className="hp-btn-primary flex w-full items-center justify-center bg-ink py-4 text-sm font-bold uppercase text-white hover:bg-neutral-800">Login</Link>
-              <Link href="/register?next=/keranjang" className="flex w-full items-center justify-center border border-neutral-300 bg-white py-4 text-sm font-bold uppercase text-ink hover:bg-neutral-50">Daftar akun baru</Link>
+              <Link href="/login?next=/keranjang" className="hp-btn-primary flex w-full items-center justify-center bg-ink py-4 text-sm font-bold uppercase text-white hover:bg-neutral-800">
+                {tr("Login", "Sign In")}
+              </Link>
+              <Link href="/register?next=/keranjang" className="flex w-full items-center justify-center border border-neutral-300 bg-white py-4 text-sm font-bold uppercase text-ink hover:bg-neutral-50">
+                {tr("Daftar akun baru", "Create account")}
+              </Link>
             </div>
-            <p className="mt-6 text-xs text-muted">Pesanan Anda: {totalQty} pcs · {formatRupiah(subtotal)}</p>
+            <p className="mt-6 text-xs text-muted">
+              {tr("Pesanan Anda:", "Your order:")} {totalQty} pcs · {formatRupiah(subtotal)}
+            </p>
           </aside>
         </div>
       </PageShell>
@@ -248,20 +281,26 @@ export default function CartPage() {
 
   // ── Logged in – full form ────────────────────────────────────────
   return (
-    <PageShell title="Tas Belanja" intro="Periksa pesanan, isi data pengiriman, lalu kirim. Admin mengonfirmasi stok, ongkir dan cara pembayaran.">
+    <PageShell
+      title={tr("Tas Belanja", "Shopping Bag")}
+      intro={tr(
+        "Periksa pesanan, isi data pengiriman, lalu kirim. Admin mengonfirmasi stok, ongkir dan cara pembayaran.",
+        "Review your order, enter shipping details, and submit. Admin confirms stock, shipping fee, and payment.",
+      )}
+    >
       <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
         {/* Cart items */}
         <section aria-label="Isi tas">
           <ul className="divide-y divide-neutral-200 border-y border-neutral-200">
             {lines.map((l) => (
-              <li key={`${l.slug}|${l.color}|${l.size}`} className="flex gap-4 py-5">
-                <Link href={`/produk/${l.slug}`} className="block h-28 w-28 shrink-0 overflow-hidden">
+              <li key={`${l.slug}|${l.color}|${l.size}`} className="flex gap-3 py-5 sm:gap-4">
+                <Link href={`/produk/${l.slug}`} className="block h-20 w-20 shrink-0 overflow-hidden sm:h-28 sm:w-28">
                   <ProductImage product={l.product} color={l.color} />
                 </Link>
-                <div className="flex flex-1 flex-col text-sm">
-                  <div className="flex justify-between gap-4">
+                <div className="flex min-w-0 flex-1 flex-col text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                     <Link href={`/produk/${l.slug}`} className="font-medium text-ink hover:underline">{l.product.name}</Link>
-                    <span className="font-bold text-ink">{formatRupiah(l.product.price * l.qty)}</span>
+                    <span className="shrink-0 font-bold text-ink">{formatRupiah(l.product.price * l.qty)}</span>
                   </div>
                   <p className="mt-1 text-muted">{l.color} / Ukuran {l.size}</p>
                   <p className="text-muted">{formatRupiah(l.product.price)} per pcs</p>
@@ -284,31 +323,39 @@ export default function CartPage() {
         </section>
 
         {/* Summary + form */}
-        <aside aria-label="Ringkasan dan data pengiriman" className="h-fit bg-soft p-6">
-          <h2 className="font-display text-2xl font-extrabold">Ringkasan</h2>
+        <aside aria-label={tr("Ringkasan dan data pengiriman", "Order summary and shipping")} className="h-fit bg-soft p-6">
+          <h2 className="font-display text-2xl font-extrabold">{tr("Ringkasan", "Summary")}</h2>
           <dl className="mt-4 space-y-2 text-sm">
-            <div className="flex justify-between"><dt>Jumlah barang</dt><dd className="text-ink">{totalQty} pcs</dd></div>
+            <div className="flex justify-between"><dt>{tr("Jumlah barang", "Quantity")}</dt><dd className="text-ink">{totalQty} pcs</dd></div>
             <div className="flex justify-between"><dt>Subtotal</dt><dd className="font-bold text-ink">{formatRupiah(subtotal)}</dd></div>
-            <div className="flex justify-between"><dt>Ongkir</dt><dd className="text-ink">{free ? "Gratis" : "Dikonfirmasi admin"}</dd></div>
+            <div className="flex justify-between"><dt>{tr("Ongkir", "Shipping")}</dt><dd className="text-ink">{free ? tr("Gratis", "Free") : tr("Dikonfirmasi admin", "Confirmed by admin")}</dd></div>
           </dl>
           {!free && (
             <p className="mt-3 flex items-start gap-2 bg-brand-soft p-3 text-xs text-ink">
-              <TruckIcon className="mt-0.5 h-4 w-4 shrink-0" /> Tambah {SITE.freeShippingMinQty - totalQty} pcs lagi untuk gratis ongkir pesanan sekolah.
+              <TruckIcon className="mt-0.5 h-4 w-4 shrink-0" />{" "}
+              {tr(
+                `Tambah ${SITE.freeShippingMinQty - totalQty} pcs lagi untuk gratis ongkir pesanan sekolah.`,
+                `Add ${SITE.freeShippingMinQty - totalQty} more pcs for free school bulk shipping.`,
+              )}
             </p>
           )}
 
           <form className="mt-6 space-y-4 border-t border-neutral-300 pt-6" onSubmit={handleSubmit}>
-            <h3 className="font-display text-xl font-extrabold">Data pemesan</h3>
-            {([["nama", "Nama lengkap", "Nama penerima"], ["telepon", "Nomor HP", "08xx-xxxx-xxxx"], ["sekolah", "Nama sekolah (opsional)", "Nama sekolah"]] as const).map(([k, label, ph]) => (
+            <h3 className="font-display text-xl font-extrabold">{tr("Data pemesan", "Shipping details")}</h3>
+            {([
+              ["nama", tr("Nama lengkap", "Full name"), tr("Nama penerima", "Recipient name")],
+              ["telepon", tr("Nomor HP", "Phone number"), "08xx-xxxx-xxxx"],
+              ["sekolah", tr("Nama sekolah (opsional)", "School name (optional)"), tr("Nama sekolah", "School name")],
+            ] as const).map(([k, label, ph]) => (
               <label key={k} className="block text-xs font-bold text-ink">{label}
                 <input value={form[k]} onChange={set(k)} placeholder={ph} inputMode={k === "telepon" ? "tel" : undefined} className="mt-1 w-full border border-neutral-300 bg-white px-3 py-3 text-sm font-normal text-ink" />
               </label>
             ))}
-            <label className="block text-xs font-bold text-ink">Alamat pengiriman
-              <textarea rows={3} value={form.alamat} onChange={set("alamat")} placeholder="Jalan, kecamatan, kota, kode pos" className="mt-1 w-full border border-neutral-300 bg-white px-3 py-3 text-sm font-normal text-ink" />
+            <label className="block text-xs font-bold text-ink">{tr("Alamat pengiriman", "Shipping address")}
+              <textarea rows={3} value={form.alamat} onChange={set("alamat")} placeholder={tr("Jalan, kecamatan, kota, kode pos", "Street, district, city, postal code")} className="mt-1 w-full border border-neutral-300 bg-white px-3 py-3 text-sm font-normal text-ink" />
             </label>
-            <label className="block text-xs font-bold text-ink">Catatan (opsional)
-              <textarea rows={2} value={form.catatan} onChange={set("catatan")} placeholder="Contoh: tambah bordir nama" className="mt-1 w-full border border-neutral-300 bg-white px-3 py-3 text-sm font-normal text-ink" />
+            <label className="block text-xs font-bold text-ink">{tr("Catatan (opsional)", "Notes (optional)")}
+              <textarea rows={2} value={form.catatan} onChange={set("catatan")} placeholder={tr("Contoh: tambah bordir nama", "Example: add name embroidery")} className="mt-1 w-full border border-neutral-300 bg-white px-3 py-3 text-sm font-normal text-ink" />
             </label>
 
             {error && (
@@ -317,11 +364,11 @@ export default function CartPage() {
 
             {canSubmit ? (
               <button type="submit" disabled={submitting} className="hp-btn-primary flex w-full items-center justify-center gap-2 bg-ink py-4 text-sm font-bold uppercase text-white hover:bg-neutral-800 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600">
-                {submitting ? "Memproses..." : "Pesan sekarang"}
+                {submitting ? tr("Memproses...", "Submitting...") : tr("Pesan sekarang", "Place order")}
               </button>
             ) : (
               <button type="button" disabled className="flex w-full cursor-not-allowed items-center justify-center gap-2 bg-neutral-300 py-4 text-sm font-bold uppercase text-neutral-600">
-                Isi nama, HP dan alamat dulu
+                {tr("Isi nama, HP dan alamat dulu", "Fill in name, phone, and address first")}
               </button>
             )}
 

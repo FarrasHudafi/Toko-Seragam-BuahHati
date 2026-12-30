@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
+import { cancelFrame, frame } from "framer-motion";
 import Lenis from "lenis";
 
 export interface ScrollFrameData {
@@ -32,7 +33,8 @@ const MotionContext = createContext<MotionContextValue | null>(null);
 
 /**
  * SmoothScroll
- * Inisialisasi Lenis untuk smooth scrolling.
+ * Inisialisasi Lenis yang disinkronkan langsung ke loop RAF Framer Motion
+ * (`frame.update`) agar animasi `useScroll` selalu sefase (tanpa micro-jitter).
  * Fallback ke native scroll jika `prefers-reduced-motion` aktif.
  */
 export function SmoothScroll({
@@ -57,24 +59,21 @@ export function SmoothScroll({
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    let rafId = 0;
-
     if (smooth && !prefersReduced) {
-      // Gunakan lerp (tanpa duration) agar setiap tick wheel/trackpad
-      // terinterpolasi kontinyu via exponential damping tanpa mereset timer.
       const lenis = new Lenis({
-        lerp: 0.08,
+        autoRaf: false,
+        lerp: 0.065,
         smoothWheel: true,
         wheelMultiplier: 0.9,
+        touchMultiplier: 1.5,
         anchors: true,
       });
       lenisRef.current = lenis;
 
-      const frame = (time: number) => {
-        lenis.raf(time);
-        rafId = requestAnimationFrame(frame);
+      const onFrame = (data: { timestamp: number }) => {
+        lenis.raf(data.timestamp);
       };
-      rafId = requestAnimationFrame(frame);
+      frame.update(onFrame, true);
 
       lenis.on("scroll", (e: { scroll: number; velocity: number }) => {
         const max =
@@ -88,8 +87,24 @@ export function SmoothScroll({
         );
       });
 
+      // Recalculate Lenis bounds when async content (catalog, images) changes page height.
+      let resizeRaf = 0;
+      const ro =
+        typeof ResizeObserver !== "undefined"
+          ? new ResizeObserver(() => {
+              if (resizeRaf) return;
+              resizeRaf = requestAnimationFrame(() => {
+                resizeRaf = 0;
+                lenis.resize();
+              });
+            })
+          : null;
+      ro?.observe(document.body);
+
       return () => {
-        cancelAnimationFrame(rafId);
+        if (resizeRaf) cancelAnimationFrame(resizeRaf);
+        ro?.disconnect();
+        cancelFrame(onFrame);
         lenis.destroy();
         lenisRef.current = null;
       };

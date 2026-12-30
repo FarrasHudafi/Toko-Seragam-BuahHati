@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   adminOrders,
   updateOrderAdmin,
@@ -8,7 +8,8 @@ import {
   type OrderDTO,
   type OrderStatus,
 } from "@/lib/api";
-import { STATUS_META } from "@/lib/orderUi";
+import { getOrderStatusLabel } from "@/lib/orderUi";
+import { usePreferences, type ShopLang } from "@/context/PreferencesContext";
 
 /* ── Shared order data hook (Overview + Pesanan pages) ─────────────── */
 
@@ -19,6 +20,11 @@ export interface SaveOrderPatch {
 }
 
 export function useAdminOrders() {
+  const { tr } = usePreferences();
+  const trRef = useRef(tr);
+  useEffect(() => {
+    trRef.current = tr;
+  }, [tr]);
   const [orders, setOrders] = useState<OrderDTO[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +40,11 @@ export function useAdminOrders() {
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(err instanceof ApiError ? err.message : "Gagal memuat daftar pesanan.");
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : trRef.current("Gagal memuat daftar pesanan.", "Failed to load orders."),
+        );
         setOrders([]);
       });
     return () => {
@@ -48,11 +58,15 @@ export function useAdminOrders() {
     try {
       setOrders(await adminOrders());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Gagal memuat daftar pesanan.");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : tr("Gagal memuat daftar pesanan.", "Failed to load orders."),
+      );
     } finally {
       setRefreshing(false);
     }
-  }, []);
+  }, [tr]);
 
   const saveOrder = useCallback(
     async (order: OrderDTO, patch: SaveOrderPatch, successMsg: string) => {
@@ -65,10 +79,14 @@ export function useAdminOrders() {
         );
         setNotice(successMsg);
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : "Gagal memperbarui pesanan.");
+        setError(
+          err instanceof ApiError
+            ? err.message
+            : tr("Gagal memperbarui pesanan.", "Failed to update order."),
+        );
       }
     },
-    [],
+    [tr],
   );
 
   return {
@@ -138,11 +156,14 @@ export interface StatusSlice {
   color: string;
 }
 
-export function computeStatusSlices(orders: OrderDTO[] | null): StatusSlice[] {
+export function computeStatusSlices(
+  orders: OrderDTO[] | null,
+  lang: ShopLang = "id",
+): StatusSlice[] {
   const counts = computeOrderCounts(orders);
   return STATUS_ORDER.map((status) => ({
     status,
-    label: STATUS_META[status].label,
+    label: getOrderStatusLabel(status, lang, "admin"),
     count: counts[status],
     color: STATUS_CHART_COLORS[status],
   }));
@@ -156,15 +177,20 @@ export interface DailyOrderStat {
 }
 
 /* Buckets the last `days` local calendar days (rejected orders excluded). */
-export function computeDailyStats(orders: OrderDTO[] | null, days = 14): DailyOrderStat[] {
+export function computeDailyStats(
+  orders: OrderDTO[] | null,
+  days = 14,
+  lang: ShopLang = "id",
+): DailyOrderStat[] {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const locale = lang === "en" ? "en-US" : "id-ID";
   const buckets: DailyOrderStat[] = [];
   for (let i = days - 1; i >= 0; i--) {
     const d = new Date(startOfToday - i * 24 * 60 * 60 * 1000);
     buckets.push({
       key: localDateKey(d),
-      label: new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(d),
+      label: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(d),
       orders: 0,
       revenue: 0,
     });

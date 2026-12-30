@@ -14,7 +14,7 @@
  * perubahan tanpa perlu clear cache server.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   adminCreateProduct,
   adminDeleteImage,
@@ -39,6 +39,7 @@ import {
 } from "@/data/catalog";
 import { formatRupiah } from "@/lib/site";
 import { useCatalog } from "@/context/CatalogContext";
+import { usePreferences, type ShopLang } from "@/context/PreferencesContext";
 import {
   ChevronDown,
   CloseIcon,
@@ -59,8 +60,49 @@ const btnGhost =
 const btnDanger =
   "inline-flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50";
 
-function errMsg(e: unknown): string {
-  return e instanceof ApiError ? e.message : e instanceof Error ? e.message : "Terjadi kesalahan.";
+const GENDER_LABEL_EN: Record<Gender, string> = {
+  putra: "Boys",
+  putri: "Girls",
+  unisex: "Unisex",
+};
+
+const TYPE_LABEL_EN: Record<GarmentType, string> = {
+  kemeja: "Shirt",
+  blus: "Blouse",
+  kaos: "T-Shirt",
+  batik: "Batik",
+  jaket: "Jacket",
+  celana: "Trousers",
+  rok: "Skirt",
+  setelan: "Set",
+  kerudung: "Hijab",
+  dasi: "Tie",
+  topi: "Cap",
+  sabuk: "Belt",
+};
+
+const CATEGORY_LABEL_EN: Record<string, string> = {
+  sd: "Elementary (SD)",
+  smp: "Middle School (SMP)",
+  sma: "High School (SMA)",
+  pramuka: "Scout",
+  atribut: "Attributes & Accessories",
+};
+
+function typeLabel(t: GarmentType, lang: ShopLang): string {
+  return lang === "en" ? TYPE_LABEL_EN[t] : TYPE_LABEL[t];
+}
+
+function genderLabel(g: Gender, lang: ShopLang): string {
+  return lang === "en" ? GENDER_LABEL_EN[g] : GENDER_LABEL[g];
+}
+
+function categoryLabel(c: Category, lang: ShopLang): string {
+  return lang === "en" ? CATEGORY_LABEL_EN[c.id] ?? c.label : c.label;
+}
+
+function errMsg(e: unknown, fallback: string): string {
+  return e instanceof ApiError ? e.message : e instanceof Error ? e.message : fallback;
 }
 
 function splitList(value: string): string[] {
@@ -121,7 +163,7 @@ function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label="Close"
             className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-slate-100"
           >
             <CloseIcon className="h-5 w-5" />
@@ -212,6 +254,7 @@ function ProductForm({
   onClose: () => void;
   onSaved: (msg: string) => Promise<void>;
 }) {
+  const { lang, tr } = usePreferences();
   const [form, setForm] = useState<FormState>(() => toFormState(initial));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -225,11 +268,13 @@ function ProductForm({
 
     // Validasi sisi klien (backend memvalidasi ulang).
     const namedColors = form.colors.filter((c) => c.name.trim());
-    if (!form.name.trim()) return setError("Nama produk wajib diisi.");
-    if (!form.categoryId) return setError("Kategori wajib dipilih.");
-    if (namedColors.length === 0) return setError("Minimal satu warna harus diisi.");
+    if (!form.name.trim()) return setError(tr("Nama produk wajib diisi.", "Product name is required."));
+    if (!form.categoryId) return setError(tr("Kategori wajib dipilih.", "Category is required."));
+    if (namedColors.length === 0)
+      return setError(tr("Minimal satu warna harus diisi.", "At least one color is required."));
     const price = Number(form.price);
-    if (!Number.isFinite(price) || price < 0) return setError("Harga harus berupa angka positif.");
+    if (!Number.isFinite(price) || price < 0)
+      return setError(tr("Harga harus berupa angka positif.", "Price must be a valid non-negative number."));
 
     const payload: ProductPayload = {
       name: form.name.trim(),
@@ -250,21 +295,33 @@ function ProductForm({
     try {
       if (initial) {
         await adminUpdateProduct(initial.id, payload);
-        await onSaved(`Produk "${payload.name}" diperbarui.`);
+        await onSaved(
+          tr(`Produk "${payload.name}" diperbarui.`, `Product "${payload.name}" updated.`),
+        );
       } else {
         await adminCreateProduct(payload);
-        await onSaved(`Produk "${payload.name}" ditambahkan.`);
+        await onSaved(
+          tr(`Produk "${payload.name}" ditambahkan.`, `Product "${payload.name}" added.`),
+        );
       }
       onClose();
     } catch (err) {
-      setError(errMsg(err));
+      setError(errMsg(err, tr("Terjadi kesalahan.", "An error occurred.")));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Modal title={initial ? `Edit Produk — ${initial.name}` : "Tambah Produk"} onClose={onClose} wide>
+    <Modal
+      title={
+        initial
+          ? tr(`Edit Produk — ${initial.name}`, `Edit Product — ${initial.name}`)
+          : tr("Tambah Produk", "Add Product")
+      }
+      onClose={onClose}
+      wide
+    >
       <form onSubmit={submit} className="space-y-5">
         {error && (
           <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
@@ -272,23 +329,30 @@ function ProductForm({
           </p>
         )}
 
-        <Section title="Informasi Dasar">
+        <Section title={tr("Informasi Dasar", "Basic Information")}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Nama produk">
-              <input className={inputCls} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="Kemeja SD Putih Lengan Pendek" required />
+            <Field label={tr("Nama produk", "Product name")}>
+              <input
+                className={inputCls}
+                value={form.name}
+                onChange={(e) => set("name", e.target.value)}
+                placeholder={tr("Kemeja SD Putih Lengan Pendek", "White Short-Sleeve SD Shirt")}
+                required
+              />
             </Field>
-            <Field label="Slug" hint="Kosongkan untuk membuat otomatis dari nama.">
+            <Field
+              label="Slug"
+              hint={tr("Kosongkan untuk membuat otomatis dari nama.", "Leave blank to auto-generate from name.")}
+            >
               <input className={inputCls} value={form.slug} onChange={(e) => set("slug", e.target.value)} placeholder="kemeja-sd-putih-lengan-pendek" />
             </Field>
-            <Field label="Kategori">
+            <Field label={tr("Kategori", "Category")}>
               <select
                 className={inputCls}
                 value={form.categoryId}
                 onChange={(e) => {
                   const catId = e.target.value;
                   set("categoryId", catId);
-                  // Saat TAMBAH: isi warna default sesuai kategori.
-                  // Saat EDIT: warna asli produk dipertahankan (tak tertimpa).
                   if (!initial) {
                     const preset = DEFAULT_COLORS_BY_CATEGORY[catId];
                     if (preset) set("colors", preset.map((c) => ({ ...c })));
@@ -296,24 +360,24 @@ function ProductForm({
                 }}
                 required
               >
-                <option value="">— pilih kategori —</option>
+                <option value="">{tr("— pilih kategori —", "— select category —")}</option>
                 {categories.map((c) => (
-                  <option key={c.id} value={c.id}>{c.label}</option>
+                  <option key={c.id} value={c.id}>{categoryLabel(c, lang)}</option>
                 ))}
               </select>
             </Field>
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Tipe">
+              <Field label={tr("Tipe", "Type")}>
                 <select className={inputCls} value={form.type} onChange={(e) => set("type", e.target.value as GarmentType)}>
                   {(Object.keys(TYPE_LABEL) as GarmentType[]).map((t) => (
-                    <option key={t} value={t}>{TYPE_LABEL[t]}</option>
+                    <option key={t} value={t}>{typeLabel(t, lang)}</option>
                   ))}
                 </select>
               </Field>
               <Field label="Gender">
                 <select className={inputCls} value={form.gender} onChange={(e) => set("gender", e.target.value as Gender)}>
                   {(Object.keys(GENDER_LABEL) as Gender[]).map((g) => (
-                    <option key={g} value={g}>{GENDER_LABEL[g]}</option>
+                    <option key={g} value={g}>{genderLabel(g, lang)}</option>
                   ))}
                 </select>
               </Field>
@@ -321,40 +385,60 @@ function ProductForm({
           </div>
         </Section>
 
-        <Section title="Harga & Tampilan">
+        <Section title={tr("Harga & Tampilan", "Pricing & Ordering")}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Harga (Rp)">
+            <Field label={tr("Harga (Rp)", "Price (Rp)")}>
               <input className={inputCls} type="number" min={0} step={500} value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="75000" required />
             </Field>
-            <Field label="Urutan tampil" hint="Angka kecil tampil lebih dulu.">
+            <Field
+              label={tr("Urutan tampil", "Display order")}
+              hint={tr("Angka kecil tampil lebih dulu.", "Lower numbers appear first.")}
+            >
               <input className={inputCls} type="number" min={0} value={form.order} onChange={(e) => set("order", e.target.value)} />
             </Field>
           </div>
         </Section>
 
-        <Section title="Deskripsi">
+        <Section title={tr("Deskripsi", "Description")}>
           <div className="space-y-4">
-            <Field label="Bahan">
+            <Field label={tr("Bahan", "Material")}>
               <input className={inputCls} value={form.material} onChange={(e) => set("material", e.target.value)} placeholder="Katun Oxford TC" />
             </Field>
-            <Field label="Detail produk" hint="Satu baris = satu poin.">
-              <textarea className={`${inputCls} min-h-24`} value={form.details} onChange={(e) => set("details", e.target.value)} placeholder={"Kemeja polos dengan saku dada\nKancing awet, jahitan ganda di bahu"} />
+            <Field
+              label={tr("Detail produk", "Product details")}
+              hint={tr("Satu baris = satu poin.", "One line per bullet point.")}
+            >
+              <textarea
+                className={`${inputCls} min-h-24`}
+                value={form.details}
+                onChange={(e) => set("details", e.target.value)}
+                placeholder={tr(
+                  "Kemeja polos dengan saku dada\nKancing awet, jahitan ganda di bahu",
+                  "Plain shirt with chest pocket\nDurable buttons, double-stitched shoulders",
+                )}
+              />
             </Field>
           </div>
         </Section>
 
-        <Section title="Ukuran & Stok">
+        <Section title={tr("Ukuran & Stok", "Sizes & Stock")}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Ukuran tersedia" hint="Pisahkan dengan koma. Contoh: 24, 26, 28">
+            <Field
+              label={tr("Ukuran tersedia", "Available sizes")}
+              hint={tr("Pisahkan dengan koma. Contoh: 24, 26, 28", "Comma-separated. Example: 24, 26, 28")}
+            >
               <input className={inputCls} value={form.sizes} onChange={(e) => set("sizes", e.target.value)} placeholder="24, 26, 28, 30" />
             </Field>
-            <Field label="Ukuran habis" hint="Pisahkan dengan koma. Contoh: 24, 36">
+            <Field
+              label={tr("Ukuran habis", "Out-of-stock sizes")}
+              hint={tr("Pisahkan dengan koma. Contoh: 24, 36", "Comma-separated. Example: 24, 36")}
+            >
               <input className={inputCls} value={form.soldOut} onChange={(e) => set("soldOut", e.target.value)} placeholder="24" />
             </Field>
           </div>
         </Section>
 
-        <Section title="Warna">
+        <Section title={tr("Warna", "Colors")}>
           <div className="space-y-2">
             {form.colors.map((c, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -362,18 +446,18 @@ function ProductForm({
                   className={inputCls}
                   value={c.name}
                   onChange={(e) => set("colors", form.colors.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-                  placeholder="Nama warna (Putih, Merah, ...)"
+                  placeholder={tr("Nama warna (Putih, Merah, ...)", "Color name (White, Red, ...)")}
                 />
                 <input
                   type="color"
-                  aria-label={`Warna ${c.name || i + 1}`}
+                  aria-label={`${tr("Warna", "Color")} ${c.name || i + 1}`}
                   className="h-9 w-12 shrink-0 cursor-pointer rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-800"
                   value={c.hex || "#ffffff"}
                   onChange={(e) => set("colors", form.colors.map((x, j) => (j === i ? { ...x, hex: e.target.value } : x)))}
                 />
                 <button
                   type="button"
-                  aria-label="Hapus warna"
+                  aria-label={tr("Hapus warna", "Remove color")}
                   onClick={() => set("colors", form.colors.filter((_, j) => j !== i))}
                   className="shrink-0 rounded-lg p-2 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                 >
@@ -387,14 +471,18 @@ function ProductForm({
             onClick={() => set("colors", [...form.colors, { name: "", hex: "#ffffff" }])}
             className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700 dark:text-indigo-400"
           >
-            <PlusIcon className="h-4 w-4" /> Tambah warna
+            <PlusIcon className="h-4 w-4" /> {tr("Tambah warna", "Add color")}
           </button>
         </Section>
 
         <div className="flex justify-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
-          <button type="button" onClick={onClose} className={btnGhost}>Batal</button>
+          <button type="button" onClick={onClose} className={btnGhost}>{tr("Batal", "Cancel")}</button>
           <button type="submit" disabled={saving} className={btnPrimary}>
-            {saving ? "Menyimpan..." : initial ? "Simpan perubahan" : "Tambah produk"}
+            {saving
+              ? tr("Menyimpan...", "Saving...")
+              : initial
+                ? tr("Simpan perubahan", "Save changes")
+                : tr("Tambah produk", "Add product")}
           </button>
         </div>
       </form>
@@ -413,6 +501,7 @@ function ImageManager({
   onClose: () => void;
   onChanged: (msg: string) => Promise<void>;
 }) {
+  const { lang, tr } = usePreferences();
   const [file, setFile] = useState<File | null>(null);
   const [colorName, setColorName] = useState(product.colors[0]?.name ?? "");
   const [order, setOrder] = useState("");
@@ -424,12 +513,12 @@ function ImageManager({
     const m = new Map<string, AdminImageDTO[]>();
     const sorted = [...product.imageList].sort((a, b) => a.order - b.order || a.id - b.id);
     for (const img of sorted) {
-      const key = img.colorName || "(tanpa warna)";
+      const key = img.colorName || (lang === "en" ? "(no color)" : "(tanpa warna)");
       if (!m.has(key)) m.set(key, []);
       m.get(key)!.push(img);
     }
     return m;
-  }, [product.imageList]);
+  }, [product.imageList, lang]);
 
   const colorChoices = useMemo(() => {
     const s = new Set<string>(product.colors.map((c) => c.name));
@@ -445,7 +534,7 @@ function ImageManager({
       await onChanged(successMsg);
       return true;
     } catch (e) {
-      setError(errMsg(e));
+      setError(errMsg(e, tr("Terjadi kesalahan.", "An error occurred.")));
       return false;
     } finally {
       setBusy(false);
@@ -455,13 +544,13 @@ function ImageManager({
   async function submitUpload(e: React.FormEvent) {
     e.preventDefault();
     if (!file) {
-      setError("Pilih file gambar terlebih dahulu.");
+      setError(tr("Pilih file gambar terlebih dahulu.", "Please choose an image file first."));
       return;
     }
     const parsedOrder = order.trim() === "" ? undefined : Number(order);
     const ok = await run(
       () => adminUploadImage(product.id, file, colorName.trim(), parsedOrder),
-      "Gambar berhasil diunggah.",
+      tr("Gambar berhasil diunggah.", "Image uploaded successfully."),
     );
     if (ok) {
       setFile(null);
@@ -475,18 +564,16 @@ function ImageManager({
     if (j < 0 || j >= group.length) return;
     const a = group[i];
     const b = group[j];
-    // Tukar nilai order dua gambar bertetangga; bila nilainya sama,
-    // gunakan posisi sebagai order agar pertukaran tetap terlihat.
     const aOrder = a.order === b.order ? j : a.order;
     const bOrder = a.order === b.order ? i : b.order;
     await run(async () => {
       await adminUpdateImage(a.id, { order: aOrder });
       await adminUpdateImage(b.id, { order: bOrder });
-    }, "Urutan gambar diperbarui.");
+    }, tr("Urutan gambar diperbarui.", "Image order updated."));
   }
 
   return (
-    <Modal title={`Gambar — ${product.name}`} onClose={onClose} wide>
+    <Modal title={`${tr("Gambar", "Images")} — ${product.name}`} onClose={onClose} wide>
       <div className="space-y-6">
         {error && (
           <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
@@ -496,20 +583,22 @@ function ImageManager({
 
         {/* Upload form */}
         <form onSubmit={submitUpload} className="rounded-xl border border-dashed border-slate-300 p-4 dark:border-slate-700">
-          <p className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">Unggah gambar baru</p>
-          <div className="grid gap-3 sm:grid-cols-[1fr_180px_120px_auto]">
+          <p className="mb-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
+            {tr("Unggah gambar baru", "Upload new image")}
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_160px_100px_auto]">
             <input
               type="file"
               accept="image/*"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              className="w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-300 dark:file:bg-indigo-950 dark:file:text-indigo-300"
+              className="min-w-0 w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-300 dark:file:bg-indigo-950 dark:file:text-indigo-300 sm:col-span-2 lg:col-span-1"
             />
             <input
               className={inputCls}
               list="color-choices"
               value={colorName}
               onChange={(e) => setColorName(e.target.value)}
-              placeholder="Nama warna"
+              placeholder={tr("Nama warna", "Color name")}
             />
             <datalist id="color-choices">
               {colorChoices.map((c) => <option key={c} value={c} />)}
@@ -520,27 +609,36 @@ function ImageManager({
               min={0}
               value={order}
               onChange={(e) => setOrder(e.target.value)}
-              placeholder="Urutan"
+              placeholder={tr("Urutan", "Order")}
             />
             <button type="submit" disabled={busy} className={btnPrimary}>
-              <PlusIcon className="h-4 w-4" /> Unggah
+              <PlusIcon className="h-4 w-4" /> {tr("Unggah", "Upload")}
             </button>
           </div>
           <p className="mt-2 text-[11px] text-slate-400">
-            Maksimal 5 MB. Format: JPG, PNG, WebP. Urutan kosong = ditambahkan di akhir warna tersebut.
+            {tr(
+              "Maksimal 5 MB. Format: JPG, PNG, WebP. Urutan kosong = ditambahkan di akhir warna tersebut.",
+              "Max 5 MB. Formats: JPG, PNG, WebP. Blank order = appended to the end of that color.",
+            )}
           </p>
         </form>
 
         {/* Existing images grouped by color */}
         {groups.size === 0 ? (
           <p className="rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
-            Belum ada gambar. Produk ini tampil dengan ilustrasi di storefront.
+            {tr(
+              "Belum ada gambar. Produk ini tampil dengan ilustrasi di storefront.",
+              "No images yet. This product displays an illustration on the storefront.",
+            )}
           </p>
         ) : (
           [...groups.entries()].map(([color, imgs]) => (
             <div key={color}>
               <p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                {color} <span className="font-medium normal-case">({imgs.length} gambar)</span>
+                {color}{" "}
+                <span className="font-medium normal-case">
+                  ({imgs.length} {tr("gambar", imgs.length === 1 ? "image" : "images")})
+                </span>
               </p>
               <ul className="grid gap-3 sm:grid-cols-2">
                 {imgs.map((img, i) => (
@@ -549,12 +647,14 @@ function ImageManager({
                     <img src={img.url} alt={`${product.name} — ${color}`} className="h-16 w-16 shrink-0 rounded-lg object-cover" />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Posisi {i + 1} dari {imgs.length} · order {img.order}
+                        {lang === "en"
+                          ? `Position ${i + 1} of ${imgs.length} · order ${img.order}`
+                          : `Posisi ${i + 1} dari ${imgs.length} · order ${img.order}`}
                       </p>
                       <div className="mt-1.5 flex items-center gap-1">
                         <button
                           type="button"
-                          aria-label="Naikkan urutan"
+                          aria-label={tr("Naikkan urutan", "Move up")}
                           disabled={busy || i === 0}
                           onClick={() => move(img, -1, imgs)}
                           className="rounded-md border border-slate-200 p-1 text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:hover:bg-slate-800"
@@ -563,7 +663,7 @@ function ImageManager({
                         </button>
                         <button
                           type="button"
-                          aria-label="Turunkan urutan"
+                          aria-label={tr("Turunkan urutan", "Move down")}
                           disabled={busy || i === imgs.length - 1}
                           onClick={() => move(img, 1, imgs)}
                           className="rounded-md border border-slate-200 p-1 text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:hover:bg-slate-800"
@@ -576,11 +676,14 @@ function ImageManager({
                             disabled={busy}
                             onClick={() => {
                               setConfirmId(null);
-                              void run(() => adminDeleteImage(img.id), "Gambar dihapus.");
+                              void run(
+                                () => adminDeleteImage(img.id),
+                                tr("Gambar dihapus.", "Image deleted."),
+                              );
                             }}
                             className="ml-1 rounded-md bg-rose-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-rose-700"
                           >
-                            Yakin hapus?
+                            {tr("Yakin hapus?", "Confirm delete?")}
                           </button>
                         ) : (
                           <button
@@ -588,7 +691,7 @@ function ImageManager({
                             onClick={() => setConfirmId(img.id)}
                             className="ml-1 rounded-md px-2 py-1 text-[11px] font-semibold text-rose-600 transition-colors hover:bg-rose-50 dark:hover:bg-rose-950/40"
                           >
-                            Hapus
+                            {tr("Hapus", "Delete")}
                           </button>
                         )}
                       </div>
@@ -601,7 +704,7 @@ function ImageManager({
         )}
 
         <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-slate-800">
-          <button type="button" onClick={onClose} className={btnGhost}>Tutup</button>
+          <button type="button" onClick={onClose} className={btnGhost}>{tr("Tutup", "Close")}</button>
         </div>
       </div>
     </Modal>
@@ -612,6 +715,11 @@ function ImageManager({
 
 export default function ProductsWorkspace() {
   const { categories, refresh } = useCatalog();
+  const { lang, tr } = usePreferences();
+  const trRef = useRef(tr);
+  useEffect(() => {
+    trRef.current = tr;
+  }, [tr]);
   const [products, setProducts] = useState<AdminProductDTO[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -632,7 +740,7 @@ export default function ProductsWorkspace() {
     try {
       setProducts(await adminListProducts());
     } catch (e) {
-      setError(errMsg(e));
+      setError(errMsg(e, trRef.current("Terjadi kesalahan.", "An error occurred.")));
       setProducts(null);
     } finally {
       setLoading(false);
@@ -640,8 +748,6 @@ export default function ProductsWorkspace() {
   }, []);
 
   useEffect(() => {
-    // Data-fetch on mount: setState di dalam load() adalah pola umum untuk
-    // initial fetch (sama seperti StoreContext untuk localStorage).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
   }, [load]);
@@ -676,9 +782,11 @@ export default function ProductsWorkspace() {
     try {
       await adminDeleteProduct(deleting.id);
       setDeleting(null);
-      await afterMutation(`Produk "${deleting.name}" dihapus.`);
+      await afterMutation(
+        tr(`Produk "${deleting.name}" dihapus.`, `Product "${deleting.name}" deleted.`),
+      );
     } catch (e) {
-      setError(errMsg(e));
+      setError(errMsg(e, tr("Terjadi kesalahan.", "An error occurred.")));
     } finally {
       setBusy(false);
     }
@@ -688,28 +796,28 @@ export default function ProductsWorkspace() {
     <div className="space-y-5">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-52 flex-1">
+        <div className="relative min-w-0 w-full sm:min-w-52 sm:w-auto sm:flex-1">
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             className={`${inputCls} pl-9`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nama atau slug produk..."
-            aria-label="Cari produk"
+            placeholder={tr("Cari nama atau slug produk...", "Search product name or slug...")}
+            aria-label={tr("Cari produk", "Search products")}
           />
         </div>
         <select
-          className={`${inputCls} w-auto`}
+          className={`${inputCls} w-full sm:w-auto`}
           value={catFilter}
           onChange={(e) => setCatFilter(e.target.value)}
-          aria-label="Filter kategori"
+          aria-label={tr("Filter kategori", "Filter category")}
         >
-          <option value="ALL">Semua kategori</option>
+          <option value="ALL">{tr("Semua kategori", "All categories")}</option>
           {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.label}</option>
+            <option key={c.id} value={c.id}>{categoryLabel(c, lang)}</option>
           ))}
         </select>
-        <button type="button" onClick={() => void load()} className={btnGhost} aria-label="Muat ulang">
+        <button type="button" onClick={() => void load()} className={btnGhost} aria-label={tr("Muat ulang", "Reload")}>
           <RefreshIcon className="h-4 w-4" />
         </button>
         <button
@@ -717,7 +825,7 @@ export default function ProductsWorkspace() {
           className={btnPrimary}
           onClick={() => { setEditing(null); setFormOpen(true); }}
         >
-          <PlusIcon className="h-4 w-4" /> Tambah Produk
+          <PlusIcon className="h-4 w-4" /> {tr("Tambah Produk", "Add Product")}
         </button>
       </div>
 
@@ -725,7 +833,7 @@ export default function ProductsWorkspace() {
       {notice && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
           <span>{notice}</span>
-          <button type="button" aria-label="Tutup notifikasi" onClick={() => setNotice(null)}>
+          <button type="button" aria-label={tr("Tutup notifikasi", "Dismiss notice")} onClick={() => setNotice(null)}>
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
@@ -733,7 +841,7 @@ export default function ProductsWorkspace() {
       {error && (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
           <span>{error}</span>
-          <button type="button" aria-label="Tutup error" onClick={() => setError(null)}>
+          <button type="button" aria-label={tr("Tutup error", "Dismiss error")} onClick={() => setError(null)}>
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
@@ -742,15 +850,20 @@ export default function ProductsWorkspace() {
       {/* Grid */}
       {loading ? (
         <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-20 dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-sm text-slate-500">Memuat produk...</p>
+          <p className="text-sm text-slate-500">{tr("Memuat produk...", "Loading products...")}</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white py-20 text-center dark:border-slate-700 dark:bg-slate-900">
-          <p className="font-semibold text-slate-700 dark:text-slate-200">Belum ada produk</p>
+          <p className="font-semibold text-slate-700 dark:text-slate-200">
+            {tr("Belum ada produk", "No products found")}
+          </p>
           <p className="mt-1 text-sm text-slate-500">
             {query || catFilter !== "ALL"
-              ? "Tidak ada produk yang cocok dengan filter."
-              : "Klik \u201CTambah Produk\u201D untuk membuat produk pertama."}
+              ? tr("Tidak ada produk yang cocok dengan filter.", "No products match the current filter.")
+              : tr(
+                  "Klik \u201CTambah Produk\u201D untuk membuat produk pertama.",
+                  "Click \u201CAdd Product\u201D to create your first product.",
+                )}
           </p>
         </div>
       ) : (
@@ -776,13 +889,13 @@ export default function ProductsWorkspace() {
                       </span>
                     )}
                     <span className="absolute bottom-2 right-2 rounded-md bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:bg-slate-900/90 dark:text-slate-300">
-                      {p.imageList.length} gambar
+                      {p.imageList.length} {tr("gambar", p.imageList.length === 1 ? "image" : "images")}
                     </span>
                   </div>
                   <div className="flex flex-1 flex-col gap-1 p-4">
                     <h3 className="truncate text-sm font-bold text-slate-900 dark:text-slate-50">{p.name}</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {cat?.label ?? p.categoryId} · {TYPE_LABEL[p.type]} · {GENDER_LABEL[p.gender]}
+                      {cat ? categoryLabel(cat, lang) : p.categoryId} · {typeLabel(p.type, lang)} · {genderLabel(p.gender, lang)}
                     </p>
                     <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                       {formatRupiah(p.price)}
@@ -798,7 +911,7 @@ export default function ProductsWorkspace() {
                         className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                         onClick={() => setImageTargetId(p.id)}
                       >
-                        Gambar
+                        {tr("Gambar", "Images")}
                       </button>
                       <button
                         type="button"
@@ -812,7 +925,7 @@ export default function ProductsWorkspace() {
                         className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
                         onClick={() => setDeleting(p)}
                       >
-                        Hapus
+                        {tr("Hapus", "Delete")}
                       </button>
                     </div>
                   </div>
@@ -840,16 +953,30 @@ export default function ProductsWorkspace() {
         />
       )}
       {deleting && (
-        <Modal title="Hapus produk" onClose={() => setDeleting(null)}>
+        <Modal title={tr("Hapus produk", "Delete product")} onClose={() => setDeleting(null)}>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Yakin ingin menghapus <strong className="text-slate-900 dark:text-slate-100">{deleting.name}</strong>?
-            Semua gambar produk ini ikut terhapus dan produk tidak lagi tampil di toko.
-            Pesanan yang sudah masuk tidak terpengaruh (detail produk tersimpan sebagai salinan).
+            {lang === "en" ? (
+              <>
+                Are you sure you want to delete{" "}
+                <strong className="text-slate-900 dark:text-slate-100">{deleting.name}</strong>?
+                All images for this product will also be deleted and it will no longer appear in the
+                storefront. Existing orders are unaffected (product snapshots are preserved).
+              </>
+            ) : (
+              <>
+                Yakin ingin menghapus{" "}
+                <strong className="text-slate-900 dark:text-slate-100">{deleting.name}</strong>?
+                Semua gambar produk ini ikut terhapus dan produk tidak lagi tampil di toko.
+                Pesanan yang sudah masuk tidak terpengaruh (detail produk tersimpan sebagai salinan).
+              </>
+            )}
           </p>
           <div className="mt-5 flex justify-end gap-3">
-            <button type="button" onClick={() => setDeleting(null)} className={btnGhost}>Batal</button>
+            <button type="button" onClick={() => setDeleting(null)} className={btnGhost}>
+              {tr("Batal", "Cancel")}
+            </button>
             <button type="button" disabled={busy} onClick={() => void confirmDelete()} className={btnDanger}>
-              {busy ? "Menghapus..." : "Hapus produk"}
+              {busy ? tr("Menghapus...", "Deleting...") : tr("Hapus produk", "Delete product")}
             </button>
           </div>
         </Modal>
