@@ -1,17 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, useRouter } from "next/navigation";
 import { useState } from "react";
 import ProductCarousel from "@/components/ProductCarousel";
 import ProductImage from "@/components/ProductImage";
 import SizeChartModal from "@/components/SizeChartModal";
-import { ChevronLeft, ChevronRight, HeartIcon, MinusIcon, PlusIcon, ReturnIcon, RulerIcon, TruckIcon, WhatsAppIcon } from "@/components/Icons";
+import { ArrowRightIcon, ChevronLeft, ChevronRight, HeartIcon, MinusIcon, PlusIcon, ReturnIcon, RulerIcon, TruckIcon } from "@/components/Icons";
 import { discountPercent, GENDER_LABEL, relatedProducts, TYPE_LABEL } from "@/data/catalog";
 import type { ArtView } from "@/components/GarmentArt";
 import { formatRupiah, SITE, waLink } from "@/lib/site";
 import { useStore } from "@/context/StoreContext";
 import { useCatalog } from "@/context/CatalogContext";
+import { usePreferences } from "@/context/PreferencesContext";
 
 const VIEWS: { view: ArtView; label: string }[] = [
   { view: "depan", label: "Depan" },
@@ -39,8 +40,10 @@ function Accordion({ icon, title, children }: { icon: React.ReactNode; title: st
 }
 
 export default function ProductView({ slug }: { slug: string }) {
+  const router = useRouter();
   const { addToCart, wishlist, toggleWishlist } = useStore();
   const { categories, products, productBySlug, ready } = useCatalog();
+  const { tr } = usePreferences();
   const [color, setColor] = useState<string | null>(null);
   const [size, setSize] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
@@ -66,12 +69,26 @@ export default function ProductView({ slug }: { slug: string }) {
   const go = (d: number) => setIdx((i) => (i + d + VIEWS.length) % VIEWS.length);
   const needsSize = product.sizes.length > 0;
 
-  const add = () => {
-    if (!size) { setHint(true); return; }
-    addToCart(product.slug, activeColor, size, qty);
+  const resolveSize = (): string | null => {
+    if (needsSize && !size) {
+      setHint(true);
+      return null;
+    }
+    return size ?? "";
   };
 
-  const waText = `Halo ${SITE.name}, saya ingin memesan:\n${product.name}\nWarna: ${activeColor}\nUkuran: ${size ?? "(belum dipilih)"}\nJumlah: ${qty}\nTotal: ${formatRupiah(product.price * qty)}\n\nMohon konfirmasi stok dan ongkir.`;
+  const add = () => {
+    const selectedSize = resolveSize();
+    if (selectedSize === null) return;
+    addToCart(product.slug, activeColor, selectedSize, qty);
+  };
+
+  const checkoutNow = () => {
+    const selectedSize = resolveSize();
+    if (selectedSize === null) return;
+    addToCart(product.slug, activeColor, selectedSize, qty, { openDrawer: false });
+    router.push("/keranjang");
+  };
 
   return (
     <div data-cc-animate="" className="mx-auto max-w-6xl overflow-x-clip px-4 pb-8 md:px-8">
@@ -142,7 +159,7 @@ export default function ProductView({ slug }: { slug: string }) {
                 );
               })}
             </div>
-            {hint && needsSize && <p role="alert" className="mt-2 text-sm text-promo">Pilih ukuran dulu sebelum menambah ke tas.</p>}
+            {hint && needsSize && <p role="alert" className="mt-2 text-sm text-promo">{tr("Pilih ukuran dulu sebelum melanjutkan.", "Please select a size before continuing.")}</p>}
             {product.soldOut && <p className="mt-2 text-xs text-muted">Ukuran bercoret sedang habis. Tanyakan admin untuk estimasi stok.</p>}
           </div>
 
@@ -155,10 +172,20 @@ export default function ProductView({ slug }: { slug: string }) {
             </div>
           </div>
 
-          <button type="button" onClick={add} className="hp-btn-primary mt-6 w-full bg-ink py-4 text-sm font-bold uppercase text-white hover:bg-neutral-800">Tambah ke tas</button>
-          <a href={waLink(waText)} target="_blank" rel="noopener noreferrer" className="hp-btn-secondary mt-3 flex w-full items-center justify-center gap-2 border border-ink py-4 text-sm font-bold uppercase text-ink hover:bg-ink hover:text-white">
-            <WhatsAppIcon className="h-5 w-5" /> Pesan langsung via WhatsApp
-          </a>
+          <button
+            type="button"
+            onClick={add}
+            className="hp-btn-primary mt-6 w-full cursor-pointer bg-ink py-4 text-sm font-bold uppercase text-white hover:bg-neutral-800"
+          >
+            {tr("Tambahkan ke keranjang", "Add to cart")}
+          </button>
+          <button
+            type="button"
+            onClick={checkoutNow}
+            className="hp-btn-secondary mt-3 flex w-full cursor-pointer items-center justify-center gap-2 border border-ink py-4 text-sm font-bold uppercase text-ink hover:bg-ink hover:text-white"
+          >
+            {tr("Checkout sekarang", "Checkout now")} <ArrowRightIcon className="h-4 w-4" />
+          </button>
           <button type="button" aria-pressed={wished} onClick={() => toggleWishlist(product.slug)} className="mx-auto mt-5 flex items-center gap-2 text-sm text-muted transition-colors duration-200 hover:text-ink">
             <HeartIcon className="h-5 w-5" filled={wished} /> {wished ? "Tersimpan di wishlist" : "Simpan ke wishlist"}
           </button>

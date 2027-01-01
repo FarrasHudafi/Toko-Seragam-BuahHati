@@ -261,7 +261,7 @@ export default function Header() {
             </button>
             <Link
               href="/keranjang"
-              aria-label={`${tr("Tas belanja", "Shopping bag")}, ${totalQty} ${tr("barang", "items")}`}
+              aria-label={`${tr("Keranjang belanja", "Shopping cart")}, ${totalQty} ${tr("barang", "items")}`}
               className="relative transition-opacity duration-200 hover:opacity-60"
             >
               <BagIcon className="h-6 w-6" />
