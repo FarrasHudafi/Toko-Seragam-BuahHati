@@ -132,7 +132,7 @@ export default function ProductCard({
             onClick={() => addToCart(product.slug, color, size)}
             className="hp-quick-add is-visible hp-btn-primary fade-in mt-3 w-full bg-ink py-2.5 text-xs font-bold uppercase text-white hover:bg-neutral-800"
           >
-            {tr("Tambah ke tas", "Add to bag")}
+            {tr("Tambahkan ke keranjang", "Add to cart")}
           </button>
         )}
       </div>

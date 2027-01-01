@@ -13,7 +13,7 @@ interface StoreValue {
   lines: ResolvedLine[];
   totalQty: number;
   subtotal: number;
-  addToCart: (slug: string, color: string, size: string, qty?: number) => void;
+  addToCart: (slug: string, color: string, size: string, qty?: number, options?: { openDrawer?: boolean }) => void;
   setQty: (slug: string, color: string, size: string, qty: number) => void;
   removeLine: (slug: string, color: string, size: string) => void;
   clearCart: () => void;
@@ -61,16 +61,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem(WISH_KEY, JSON.stringify(wishlist));
   }, [cart, wishlist, ready]);
 
-  const addToCart = useCallback((slug: string, color: string, size: string, qty = 1) => {
-    setCart((prev) => {
-      const i = prev.findIndex((l) => same(l, slug, color, size));
-      if (i === -1) return [...prev, { slug, color, size, qty }];
-      const next = [...prev];
-      next[i] = { ...next[i], qty: next[i].qty + qty };
-      return next;
-    });
-    setCartOpen(true);
-  }, []);
+  const addToCart = useCallback(
+    (slug: string, color: string, size: string, qty = 1, options?: { openDrawer?: boolean }) => {
+      setCart((prev) => {
+        const i = prev.findIndex((l) => same(l, slug, color, size));
+        if (i === -1) return [...prev, { slug, color, size, qty }];
+        const next = [...prev];
+        next[i] = { ...next[i], qty: next[i].qty + qty };
+        return next;
+      });
+      setCartOpen(options?.openDrawer ?? true);
+    },
+    [],
+  );
 
   const setQty = useCallback((slug: string, color: string, size: string, qty: number) => {
     setCart((prev) =>

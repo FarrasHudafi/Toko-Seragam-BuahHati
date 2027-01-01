@@ -100,6 +100,9 @@ export interface CreateOrderPayload {
   sekolah?: string;
   alamat: string;
   catatan?: string;
+  saveAddress?: boolean;
+  addressLabel?: string;
+  setDefaultAddress?: boolean;
   items: Array<{
     slug: string;
     name: string;
@@ -108,6 +111,34 @@ export interface CreateOrderPayload {
     qty: number;
     unit_price: number;
   }>;
+}
+
+export interface ShippingAddressDTO {
+  id: number;
+  label: string;
+  nama: string;
+  telepon: string;
+  sekolah: string;
+  alamat: string;
+  isDefault: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface FallbackShippingDTO {
+  nama: string;
+  telepon: string;
+  sekolah: string;
+  alamat: string;
+}
+
+export interface ShippingAddressPayload {
+  label?: string;
+  nama: string;
+  telepon: string;
+  sekolah?: string;
+  alamat: string;
+  isDefault?: boolean;
 }
 
 /* ── Core fetch helper ──────────────────────────────────────────────── */
@@ -262,6 +293,54 @@ export async function changePassword(
     method: "POST",
     body: JSON.stringify({ currentPassword, newPassword }),
   });
+}
+
+/* ── Saved shipping addresses (customer) ────────────────────────────── */
+
+export async function listShippingAddresses(): Promise<{
+  addresses: ShippingAddressDTO[];
+  fallbackFromOrder: FallbackShippingDTO | null;
+}> {
+  return _request<{
+    addresses: ShippingAddressDTO[];
+    fallbackFromOrder: FallbackShippingDTO | null;
+  }>("/api/auth/addresses/");
+}
+
+export async function createShippingAddress(
+  payload: ShippingAddressPayload,
+): Promise<{ address: ShippingAddressDTO; addresses: ShippingAddressDTO[] }> {
+  return _request<{ address: ShippingAddressDTO; addresses: ShippingAddressDTO[] }>(
+    "/api/auth/addresses/",
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function updateShippingAddress(
+  addressId: number,
+  payload: Partial<ShippingAddressPayload>,
+): Promise<{ address: ShippingAddressDTO; addresses: ShippingAddressDTO[] }> {
+  return _request<{ address: ShippingAddressDTO; addresses: ShippingAddressDTO[] }>(
+    `/api/auth/addresses/${addressId}/`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export async function deleteShippingAddress(
+  addressId: number,
+): Promise<{ ok: boolean; addresses: ShippingAddressDTO[] }> {
+  return _request<{ ok: boolean; addresses: ShippingAddressDTO[] }>(
+    `/api/auth/addresses/${addressId}/`,
+    {
+      method: "DELETE",
+    },
+  );
 }
 
 /* ── Admin customers ────────────────────────────────────────────────── */

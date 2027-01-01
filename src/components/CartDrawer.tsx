@@ -1,23 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { CloseIcon, MinusIcon, PlusIcon, TruckIcon, WhatsAppIcon } from "./Icons";
+import { useEffect } from "react";
+import { ArrowRightIcon, CloseIcon, MinusIcon, PlusIcon, TruckIcon } from "./Icons";
 import ProductImage from "./ProductImage";
 import { useStore } from "@/context/StoreContext";
 import { usePreferences } from "@/context/PreferencesContext";
 import { formatRupiah, SITE } from "@/lib/site";
-import { getOrderCode, orderLink } from "@/lib/order";
 
 export default function CartDrawer() {
   const { cartOpen, setCartOpen, lines, totalQty, subtotal, setQty, removeLine } = useStore();
   const { tr } = usePreferences();
-  const [kode, setKode] = useState<string | null>(null);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setKode(getOrderCode());
-  }, []);
 
   useEffect(() => {
     if (!cartOpen) return;
@@ -34,13 +27,13 @@ export default function CartDrawer() {
       className={`fixed inset-0 z-50 ${cartOpen ? "visible pointer-events-auto" : "invisible pointer-events-none"}`}
       role="dialog"
       aria-modal="true"
-      aria-label={tr("Tas belanja", "Shopping bag")}
+      aria-label={tr("Keranjang belanja", "Shopping cart")}
       aria-hidden={!cartOpen}
     >
       <button
         type="button"
         className={`hp-overlay absolute inset-0 bg-black/50 transition-opacity duration-300 ${cartOpen ? "is-open visible opacity-100" : "invisible opacity-0"}`}
-        aria-label={tr("Tutup tas belanja", "Close shopping bag")}
+        aria-label={tr("Tutup keranjang belanja", "Close shopping cart")}
         tabIndex={cartOpen ? 0 : -1}
         onClick={close}
       />
@@ -49,7 +42,7 @@ export default function CartDrawer() {
       >
         <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
           <h2 className="font-display text-xl font-extrabold">
-            {tr("Tas Belanja", "Shopping Bag")} ({totalQty})
+            {tr("Keranjang Belanja", "Shopping Cart")} ({totalQty})
           </h2>
           <button type="button" aria-label={tr("Tutup", "Close")} tabIndex={cartOpen ? 0 : -1} onClick={close}>
             <CloseIcon className="h-6 w-6 text-ink" />
@@ -69,12 +62,12 @@ export default function CartDrawer() {
         {lines.length === 0 ? (
           <div className={`hp-drawer-content flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center transition-opacity duration-600 ${cartOpen ? "opacity-100" : "opacity-0"}`}>
             <p className="font-display text-xl font-extrabold">
-              {tr("Tas Anda masih kosong", "Your bag is empty")}
+              {tr("Keranjang Anda masih kosong", "Your cart is empty")}
             </p>
             <p className="text-sm">
               {tr(
-                "Pilih seragam, tentukan warna dan ukuran, lalu tambahkan ke tas.",
-                "Choose a uniform, pick color and size, then add it to your bag.",
+                "Pilih seragam, tentukan warna dan ukuran, lalu tambahkan ke keranjang.",
+                "Choose a uniform, pick color and size, then add it to your cart.",
               )}
             </p>
             <Link href="/kategori/semua" tabIndex={cartOpen ? 0 : -1} onClick={close} className="hp-btn-primary bg-ink px-8 py-3 text-xs font-bold uppercase text-white hover:bg-neutral-800">
@@ -115,16 +108,16 @@ export default function CartDrawer() {
               </div>
               <p className="text-xs text-muted">
                 {tr(
-                  "Ongkir dan pembayaran dikonfirmasi admin lewat WhatsApp.",
-                  "Shipping cost and payment are confirmed by admin via WhatsApp.",
+                  "Lanjutkan ke halaman checkout untuk mengisi data pengiriman dan membuat pesanan.",
+                  "Proceed to checkout to enter shipping details and place your order.",
                 )}
               </p>
-              <a href={kode ? orderLink(lines, undefined, kode) : undefined} tabIndex={cartOpen ? 0 : -1} target="_blank" rel="noopener noreferrer" className="hp-btn-primary flex w-full items-center justify-center gap-2 bg-ink py-3.5 text-xs font-bold uppercase text-white hover:bg-neutral-800">
-                <WhatsAppIcon className="h-5 w-5" /> {tr("Pesan via WhatsApp", "Order via WhatsApp")}
-              </a>
-              <Link href="/keranjang" tabIndex={cartOpen ? 0 : -1} onClick={close} className="hp-btn-secondary block border border-ink py-3.5 text-center text-xs font-bold uppercase text-ink hover:bg-ink hover:text-white">
-                {tr("Lihat tas & isi data pengiriman", "View bag & enter shipping info")}
+              <Link href="/keranjang" tabIndex={cartOpen ? 0 : -1} onClick={close} className="hp-btn-primary flex w-full items-center justify-center gap-2 bg-ink py-3.5 text-xs font-bold uppercase text-white hover:bg-neutral-800">
+                {tr("Lanjut ke checkout", "Proceed to checkout")} <ArrowRightIcon className="h-4 w-4" />
               </Link>
+              <button type="button" tabIndex={cartOpen ? 0 : -1} onClick={close} className="hp-btn-secondary block w-full cursor-pointer border border-ink py-3.5 text-center text-xs font-bold uppercase text-ink hover:bg-ink hover:text-white">
+                {tr("Lanjut belanja", "Continue shopping")}
+              </button>
             </div>
           </>
         )}

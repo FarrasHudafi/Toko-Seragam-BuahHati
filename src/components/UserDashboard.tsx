@@ -21,6 +21,7 @@ import {
 } from "@/lib/orderUi";
 import OrderStatusBadge from "@/components/OrderStatusBadge";
 import ProductImage from "@/components/ProductImage";
+import AddressBookCard from "@/components/AddressBookCard";
 import {
   BagIcon,
   CheckCircleIcon,
@@ -881,7 +882,6 @@ export default function UserDashboard() {
   const countForCategory = (id: CategoryId) =>
     products.filter((p) => p.categoryId === id).length;
 
-  const latestOrder = orders && orders.length > 0 ? orders[0] : null;
   const hasOrders = orders !== null && orders.length > 0;
   const isInitialError = !initialLoading && orders === null && Boolean(error);
   const busy = refreshing || initialLoading;
@@ -1919,64 +1919,7 @@ export default function UserDashboard() {
                 </div>
               </div>
 
-              <div className="rounded-3xl border border-neutral-200/80 bg-white p-6 sm:p-8">
-                <h2 className="font-display text-2xl font-black text-ink">
-                  {tr("Pengiriman terakhir", "Latest shipping info")}
-                </h2>
-                {latestOrder ? (
-                  <>
-                    <dl className="mt-5 divide-y divide-neutral-100 text-sm">
-                      <div className="py-3.5">
-                        <dt className="text-xs text-muted">
-                          {tr("Penerima dan nomor HP", "Recipient & phone")}
-                        </dt>
-                        <dd className="mt-1 font-semibold text-ink">
-                          {latestOrder.nama}
-                          {latestOrder.telepon ? `, ${latestOrder.telepon}` : ""}
-                        </dd>
-                      </div>
-                      {latestOrder.sekolah && (
-                        <div className="py-3.5">
-                          <dt className="text-xs text-muted">{tr("Sekolah", "School")}</dt>
-                          <dd className="mt-1 text-ink">{latestOrder.sekolah}</dd>
-                        </div>
-                      )}
-                      <div className="py-3.5">
-                        <dt className="text-xs text-muted">
-                          {tr("Alamat pengiriman", "Shipping address")}
-                        </dt>
-                        <dd className="mt-1 leading-relaxed text-ink">
-                          {latestOrder.alamat || "—"}
-                        </dd>
-                      </div>
-                    </dl>
-                    <p className="mt-4 text-xs leading-relaxed text-muted">
-                      {tr("Alamat baru dapat diisi langsung saat checkout di ", "You can enter a new address during checkout in ") }
-                      <Link
-                        href="/keranjang"
-                        className="font-semibold text-ink underline underline-offset-4"
-                      >
-                        {tr("Tas Belanja", "Shopping Bag")}
-                      </Link>
-                      .
-                    </p>
-                  </>
-                ) : (
-                  <div className="mt-5 rounded-2xl bg-[#f7f6f2] p-5 text-sm leading-relaxed text-body">
-                    {tr(
-                      "Data alamat pengiriman Anda akan otomatis tersimpan di sini setelah pesanan pertama dibuat melalui ",
-                      "Your shipping address will automatically appear here after placing your first order via ",
-                    )}
-                    <Link
-                      href="/keranjang"
-                      className="font-semibold text-ink underline underline-offset-4"
-                    >
-                      {tr("Tas Belanja", "Shopping Bag")}
-                    </Link>
-                    .
-                  </div>
-                )}
-              </div>
+              <AddressBookCard />
             </div>
           </section>
         )}
