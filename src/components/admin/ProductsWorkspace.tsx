@@ -548,8 +548,14 @@ function ImageManager({
       return;
     }
     const parsedOrder = order.trim() === "" ? undefined : Number(order);
+    const dotIdx = file.name.lastIndexOf(".");
+    const ext = dotIdx > 0 ? file.name.slice(dotIdx) : ".webp";
+    const stem = (dotIdx > 0 ? file.name.slice(0, dotIdx) : file.name).slice(0, 18);
+    const uniqueFile = new File([file], `${stem}-${Date.now().toString(36)}${ext}`, {
+      type: file.type || "image/webp",
+    });
     const ok = await run(
-      () => adminUploadImage(product.id, file, colorName.trim(), parsedOrder),
+      () => adminUploadImage(product.id, uniqueFile, colorName.trim(), parsedOrder),
       tr("Gambar berhasil diunggah.", "Image uploaded successfully."),
     );
     if (ok) {
@@ -711,6 +717,220 @@ function ImageManager({
   );
 }
 
+/* ── bulk image replacer (match filename stem -> product slug) ───────── */
+
+type BulkItemStatus = "ready" | "uploading" | "done" | "error";
+
+interface BulkEntry {
+  file: File;
+  slug: string;
+  product: AdminProductDTO | null;
+  status: BulkItemStatus;
+  error?: string;
+}
+
+function fileStem(filename: string): string {
+  const dot = filename.lastIndexOf(".");
+  return (dot > 0 ? filename.slice(0, dot) : filename).trim().toLowerCase();
+}
+
+function BulkImageReplacer({
+  products,
+  onClose,
+  onDone,
+}: {
+  products: AdminProductDTO[];
+  onClose: () => void;
+  onDone: (msg: string) => Promise<void>;
+}) {
+  const { tr } = usePreferences();
+  const [entries, setEntries] = useState<BulkEntry[]>([]);
+  const [running, setRunning] = useState(false);
+
+  const bySlug = useMemo(() => {
+    const map = new Map<string, AdminProductDTO>();
+    for (const p of products) map.set(p.slug.toLowerCase(), p);
+    return map;
+  }, [products]);
+
+  const matched = useMemo(() => entries.filter((e) => e.product !== null), [entries]);
+  const unmatched = useMemo(() => entries.filter((e) => e.product === null), [entries]);
+
+  function onSelectFiles(fileList: FileList | null) {
+    if (!fileList) return;
+    const next: BulkEntry[] = Array.from(fileList).map((file) => {
+      const slug = fileStem(file.name);
+      return {
+        file,
+        slug,
+        product: bySlug.get(slug) ?? null,
+        status: "ready",
+      };
+    });
+    setEntries(next);
+  }
+
+  async function runBulk() {
+    if (matched.length === 0 || running) return;
+    setRunning(true);
+    let okCount = 0;
+
+    for (let idx = 0; idx < entries.length; idx++) {
+      const entry = entries[idx];
+      if (!entry.product) continue;
+
+      setEntries((prev) =>
+        prev.map((item, i) => (i === idx ? { ...item, status: "uploading", error: undefined } : item)),
+      );
+
+      try {
+        const product = entry.product;
+        const oldIds = product.imageList.map((img) => img.id);
+        const colors =
+          product.colors.length > 0 ? product.colors.map((c) => c.name) : [""];
+
+        // Upload new images first with a unique filename stem so Cloudinary never
+        // collides with an existing public_id when overwrite=False.
+        const batchTag = Date.now().toString(36);
+        const dotIdx = entry.file.name.lastIndexOf(".");
+        const ext = dotIdx > 0 ? entry.file.name.slice(dotIdx) : ".webp";
+        for (let ci = 0; ci < colors.length; ci++) {
+          const uniqueFile = new File(
+            [entry.file],
+            `${entry.slug.slice(0, 16)}-${batchTag}-${ci}${ext}`,
+            { type: entry.file.type || "image/webp" },
+          );
+          await adminUploadImage(product.id, uniqueFile, colors[ci], 0);
+        }
+        for (const oldId of oldIds) {
+          await adminDeleteImage(oldId);
+        }
+
+        okCount += 1;
+        setEntries((prev) =>
+          prev.map((item, i) => (i === idx ? { ...item, status: "done" } : item)),
+        );
+      } catch (e) {
+        const msg = errMsg(e, tr("Gagal mengunggah.", "Upload failed."));
+        setEntries((prev) =>
+          prev.map((item, i) => (i === idx ? { ...item, status: "error", error: msg } : item)),
+        );
+      }
+    }
+
+    setRunning(false);
+    if (okCount > 0) {
+      await onDone(
+        tr(
+          `${okCount} produk berhasil diperbarui gambarnya.`,
+          `Updated images for ${okCount} product(s).`,
+        ),
+      );
+      if (okCount === matched.length) {
+        onClose();
+      }
+    }
+  }
+
+  return (
+    <Modal
+      title={tr("Ganti Gambar Massal", "Bulk Replace Images")}
+      onClose={running ? () => {} : onClose}
+      wide
+    >
+      <div className="space-y-4">
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          {tr(
+            "Pilih banyak file gambar sekaligus. Nama file yang cocok dengan slug produk (mis. batik-sekolah-lengan-panjang.webp) akan otomatis mengganti foto lama di semua warna produk tersebut.",
+            "Select multiple image files at once. Files matching a product slug (e.g. batik-sekolah-lengan-panjang.webp) automatically replace old photos across all colors of that product.",
+          )}
+        </p>
+
+        <div className="rounded-xl border border-dashed border-slate-300 p-4 dark:border-slate-700">
+          <input
+            type="file"
+            multiple
+            accept="image/*"
+            disabled={running}
+            onChange={(e) => onSelectFiles(e.target.files)}
+            className="w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-300 dark:file:bg-indigo-950 dark:file:text-indigo-300"
+          />
+        </div>
+
+        {matched.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {tr(`Cocok (${matched.length} produk)`, `Matched (${matched.length} products)`)}
+            </p>
+            <ul className="max-h-72 divide-y divide-slate-200 overflow-y-auto rounded-xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+              {entries.map((entry, idx) =>
+                entry.product ? (
+                  <li key={`${entry.slug}-${idx}`} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-900 dark:text-slate-100">
+                        {entry.product.name}
+                      </p>
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                        {entry.file.name} · {Math.max(1, entry.product.colors.length)}{" "}
+                        {tr("warna", "color(s)")}
+                      </p>
+                      {entry.error && <p className="mt-0.5 text-xs text-rose-600">{entry.error}</p>}
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        entry.status === "done"
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+                          : entry.status === "uploading"
+                            ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300"
+                            : entry.status === "error"
+                              ? "bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
+                              : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      }`}
+                    >
+                      {entry.status === "done"
+                        ? tr("Selesai", "Done")
+                        : entry.status === "uploading"
+                          ? tr("Mengunggah...", "Uploading...")
+                          : entry.status === "error"
+                            ? tr("Gagal", "Failed")
+                            : tr("Siap", "Ready")}
+                    </span>
+                  </li>
+                ) : null,
+              )}
+            </ul>
+          </div>
+        )}
+
+        {unmatched.length > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+            <p className="font-semibold">
+              {tr("Tidak cocok dengan slug produk manapun (dilewati):", "No matching product slug (skipped):")}
+            </p>
+            <p className="mt-1">{unmatched.map((u) => u.file.name).join(", ")}</p>
+          </div>
+        )}
+
+        <div className="flex justify-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+          <button type="button" disabled={running} onClick={onClose} className={btnGhost}>
+            {tr("Tutup", "Close")}
+          </button>
+          <button
+            type="button"
+            disabled={running || matched.length === 0}
+            onClick={() => void runBulk()}
+            className={btnPrimary}
+          >
+            {running
+              ? tr("Sedang mengganti...", "Replacing...")
+              : tr(`Ganti ${matched.length} Produk`, `Replace ${matched.length} Product(s)`)}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 /* ── main workspace ──────────────────────────────────────────────────── */
 
 export default function ProductsWorkspace() {
@@ -730,6 +950,7 @@ export default function ProductsWorkspace() {
   const [catFilter, setCatFilter] = useState("ALL");
 
   const [formOpen, setFormOpen] = useState(false);
+  const [bulkImagesOpen, setBulkImagesOpen] = useState(false);
   const [editing, setEditing] = useState<AdminProductDTO | null>(null);
   const [imageTargetId, setImageTargetId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<AdminProductDTO | null>(null);
@@ -819,6 +1040,14 @@ export default function ProductsWorkspace() {
         </select>
         <button type="button" onClick={() => void load()} className={btnGhost} aria-label={tr("Muat ulang", "Reload")}>
           <RefreshIcon className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          className={btnGhost}
+          disabled={!products || products.length === 0}
+          onClick={() => setBulkImagesOpen(true)}
+        >
+          {tr("Ganti Gambar Massal", "Bulk Replace Images")}
         </button>
         <button
           type="button"
@@ -950,6 +1179,13 @@ export default function ProductsWorkspace() {
           product={imageTarget}
           onClose={() => setImageTargetId(null)}
           onChanged={afterMutation}
+        />
+      )}
+      {bulkImagesOpen && products && (
+        <BulkImageReplacer
+          products={products}
+          onClose={() => setBulkImagesOpen(false)}
+          onDone={afterMutation}
         />
       )}
       {deleting && (

@@ -4,6 +4,7 @@
  */
 
 import type { Category, Product } from "@/data/catalog";
+import { normalizeProductImages, resolveCatalogImageUrl } from "./catalogImages";
 
 // Empty base = same-origin /api/* URLs, which our catch-all route handler
 // (src/app/api/[...path]/route.ts) forwards to the Django backend. This works
@@ -517,7 +518,7 @@ export async function fetchCategories(): Promise<Category[]> {
 
 export async function fetchProducts(): Promise<Product[]> {
   const res = await _request<{ products: Product[] }>("/api/products/");
-  return res.products;
+  return res.products.map(normalizeProductImages);
 }
 
 /** Both catalog lists in one round-trip pair (parallel requests). */
@@ -561,7 +562,13 @@ export interface ProductPayload {
 
 export async function adminListProducts(): Promise<AdminProductDTO[]> {
   const res = await _request<{ products: AdminProductDTO[] }>("/api/admin/products/");
-  return res.products;
+  return res.products.map((p) => ({
+    ...normalizeProductImages(p),
+    imageList: p.imageList.map((img) => ({
+      ...img,
+      url: resolveCatalogImageUrl(p.slug, img.url),
+    })),
+  }));
 }
 
 export async function adminCreateProduct(payload: ProductPayload): Promise<AdminProductDTO> {
