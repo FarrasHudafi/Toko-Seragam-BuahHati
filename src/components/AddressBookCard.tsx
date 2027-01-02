@@ -186,7 +186,12 @@ export default function AddressBookCard() {
       });
       setAddresses(res.addresses);
       setFallbackFromOrder(null);
-      setNotice(tr("Alamat dari pesanan terakhir tersimpan sebagai alamat utama.", "Latest order address saved as default."));
+      setNotice(
+        tr(
+          "Alamat dari pesanan terakhir tersimpan sebagai alamat utama.",
+          "Latest order address saved as default.",
+        ),
+      );
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -238,12 +243,12 @@ export default function AddressBookCard() {
   }
 
   return (
-    <div className="rounded-3xl border border-neutral-200/80 bg-white p-6 sm:p-8">
+    <div className="rounded-xl border border-neutral-200 bg-white p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-black text-ink">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-ink">
             {tr("Buku Alamat", "Address Book")}
-          </h2>
+          </h3>
           <p className="mt-1 text-xs text-muted">
             {tr(
               "Dipakai otomatis saat checkout agar tidak perlu mengisi ulang setiap kali belanja.",
@@ -255,7 +260,7 @@ export default function AddressBookCard() {
           <button
             type="button"
             onClick={() => startNew()}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-85"
+            className="hp-btn-primary inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-xs font-bold uppercase text-white"
           >
             <PlusIcon className="h-3.5 w-3.5" />
             <span>{tr("Tambah alamat", "Add address")}</span>
@@ -264,13 +269,13 @@ export default function AddressBookCard() {
       </div>
 
       {error && (
-        <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+        <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
           {error}
         </div>
       )}
 
       {notice && (
-        <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
+        <div className="mt-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-700">
           <CheckIcon className="h-4 w-4 shrink-0" />
           <span>{notice}</span>
         </div>
@@ -281,7 +286,7 @@ export default function AddressBookCard() {
           {tr("Memuat daftar alamat...", "Loading saved addresses...")}
         </p>
       ) : mode !== "list" ? (
-        <form onSubmit={handleSave} className="mt-5 space-y-4 rounded-2xl bg-[#f7f6f2] p-5">
+        <form onSubmit={handleSave} className="mt-5 space-y-4 border-t border-neutral-200 pt-5">
           <p className="text-xs font-bold uppercase tracking-wide text-ink">
             {mode === "edit"
               ? tr("Edit alamat tersimpan", "Edit saved address")
@@ -289,14 +294,16 @@ export default function AddressBookCard() {
           </p>
 
           <div>
-            <span className="block text-xs font-semibold text-ink">{tr("Label alamat", "Address label")}</span>
+            <span className="block text-xs font-bold text-ink">
+              {tr("Label alamat", "Address label")}
+            </span>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {LABEL_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setDraft((prev) => ({ ...prev, label: preset }))}
-                  className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                  className={`cursor-pointer rounded-lg border px-3 py-1 text-xs font-semibold transition-colors ${
                     draft.label === preset
                       ? "border-ink bg-ink text-white"
                       : "border-neutral-300 bg-white text-ink hover:border-ink"
@@ -311,50 +318,50 @@ export default function AddressBookCard() {
               onChange={setField("label")}
               placeholder={tr("Mis. Rumah, Sekolah Anak 1", "e.g. Home, School")}
               maxLength={40}
-              className="mt-2 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-ink"
+              className="mt-2 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm text-ink focus:border-ink focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="block text-xs font-semibold text-ink">
+            <label className="block text-xs font-bold text-ink">
               {tr("Nama penerima", "Recipient name")}
               <input
                 value={draft.nama}
                 onChange={setField("nama")}
                 placeholder={tr("Nama lengkap", "Full name")}
-                className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-ink"
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-ink focus:border-ink focus:outline-none"
               />
             </label>
-            <label className="block text-xs font-semibold text-ink">
+            <label className="block text-xs font-bold text-ink">
               {tr("Nomor HP", "Phone number")}
               <input
                 value={draft.telepon}
                 onChange={setField("telepon")}
                 inputMode="tel"
                 placeholder="08xx-xxxx-xxxx"
-                className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-ink"
+                className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-ink focus:border-ink focus:outline-none"
               />
             </label>
           </div>
 
-          <label className="block text-xs font-semibold text-ink">
+          <label className="block text-xs font-bold text-ink">
             {tr("Nama sekolah (opsional)", "School name (optional)")}
             <input
               value={draft.sekolah}
               onChange={setField("sekolah")}
               placeholder={tr("Nama sekolah", "School name")}
-              className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-ink"
+              className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-ink focus:border-ink focus:outline-none"
             />
           </label>
 
-          <label className="block text-xs font-semibold text-ink">
+          <label className="block text-xs font-bold text-ink">
             {tr("Alamat pengiriman", "Shipping address")}
             <textarea
               rows={3}
               value={draft.alamat}
               onChange={setField("alamat")}
               placeholder={tr("Jalan, kecamatan, kota, kode pos", "Street, district, city, postal code")}
-              className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-ink"
+              className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-ink focus:border-ink focus:outline-none"
             />
           </label>
 
@@ -372,7 +379,7 @@ export default function AddressBookCard() {
             <button
               type="submit"
               disabled={busy || !draftValid}
-              className="min-h-11 flex-1 cursor-pointer rounded-full bg-ink px-5 py-2.5 text-xs font-bold uppercase text-white transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45"
+              className="hp-btn-primary min-h-10 cursor-pointer rounded-lg bg-ink px-6 py-2.5 text-xs font-bold uppercase text-white disabled:cursor-not-allowed disabled:opacity-45"
             >
               {busy ? tr("Menyimpan...", "Saving...") : tr("Simpan alamat", "Save address")}
             </button>
@@ -384,47 +391,35 @@ export default function AddressBookCard() {
                 setEditingId(null);
                 setError(null);
               }}
-              className="min-h-11 cursor-pointer rounded-full border border-neutral-300 bg-white px-5 py-2.5 text-xs font-semibold text-ink hover:border-ink"
+              className="min-h-10 cursor-pointer rounded-lg border border-neutral-300 bg-white px-5 py-2.5 text-xs font-semibold text-ink hover:border-ink"
             >
               {tr("Batal", "Cancel")}
             </button>
           </div>
         </form>
       ) : addresses.length > 0 ? (
-        <ul className="mt-5 space-y-3">
+        <ul className="mt-5 divide-y divide-neutral-200 border-t border-neutral-200">
           {addresses.map((addr) => (
-            <li
-              key={addr.id}
-              className={`rounded-2xl border p-4 transition-colors ${
-                addr.isDefault
-                  ? "border-ink bg-[#f7f6f2]"
-                  : "border-neutral-200 bg-white"
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <PinIcon className="h-4 w-4 shrink-0 text-ink" />
-                  <span className="text-xs font-bold uppercase tracking-wide text-ink">
-                    {addr.label}
+            <li key={addr.id} className="py-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <PinIcon className="h-4 w-4 shrink-0 text-ink" />
+                <span className="text-xs font-bold uppercase tracking-wide text-ink">
+                  {addr.label}
+                </span>
+                {addr.isDefault && (
+                  <span className="rounded-md bg-brand px-2 py-0.5 text-[10px] font-bold uppercase text-ink">
+                    {tr("Utama", "Default")}
                   </span>
-                  {addr.isDefault && (
-                    <span className="rounded-full bg-brand px-2.5 py-0.5 text-[10px] font-bold uppercase text-ink">
-                      {tr("Alamat Utama", "Default")}
-                    </span>
-                  )}
-                </div>
+                )}
               </div>
 
               <p className="mt-2 text-sm font-semibold text-ink">
-                {addr.nama}{" "}
-                <span className="font-normal text-muted">· {addr.telepon}</span>
+                {addr.nama} <span className="font-normal text-muted">· {addr.telepon}</span>
               </p>
-              {addr.sekolah && (
-                <p className="mt-0.5 text-xs text-muted">{addr.sekolah}</p>
-              )}
+              {addr.sekolah && <p className="mt-0.5 text-xs text-muted">{addr.sekolah}</p>}
               <p className="mt-1.5 text-xs leading-relaxed text-body">{addr.alamat}</p>
 
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-neutral-200/70 pt-2.5 text-xs">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
                 {!addr.isDefault && (
                   <button
                     type="button"
@@ -476,7 +471,7 @@ export default function AddressBookCard() {
           ))}
         </ul>
       ) : fallbackFromOrder ? (
-        <div className="mt-5 rounded-2xl bg-[#f7f6f2] p-5 text-sm">
+        <div className="mt-5 rounded-xl border border-neutral-200 bg-soft p-5 text-sm">
           <p className="text-xs font-bold uppercase tracking-wide text-muted">
             {tr("Dari pesanan terakhir Anda", "From your latest order")}
           </p>
@@ -495,7 +490,7 @@ export default function AddressBookCard() {
               type="button"
               disabled={busy}
               onClick={() => void handleImportFallback()}
-              className="min-h-10 cursor-pointer rounded-full bg-ink px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-85 disabled:opacity-50"
+              className="hp-btn-primary min-h-10 cursor-pointer rounded-lg bg-ink px-4 py-2 text-xs font-bold uppercase text-white disabled:opacity-50"
             >
               {busy
                 ? tr("Menyimpan...", "Saving...")
@@ -513,14 +508,14 @@ export default function AddressBookCard() {
                   isDefault: true,
                 })
               }
-              className="min-h-10 cursor-pointer rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-ink"
+              className="min-h-10 cursor-pointer rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-ink hover:border-ink"
             >
               {tr("Edit dulu", "Edit first")}
             </button>
           </div>
         </div>
       ) : (
-        <div className="mt-5 rounded-2xl bg-[#f7f6f2] p-5 text-sm leading-relaxed text-body">
+        <div className="mt-5 rounded-xl border border-neutral-200 bg-soft p-5 text-sm leading-relaxed text-body">
           <p>
             {tr(
               "Belum ada alamat tersimpan. Simpan alamat pengiriman di sini atau langsung saat checkout di ",
@@ -537,7 +532,7 @@ export default function AddressBookCard() {
           <button
             type="button"
             onClick={() => startNew()}
-            className="mt-4 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-85"
+            className="hp-btn-primary mt-4 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-xs font-bold uppercase text-white"
           >
             <PlusIcon className="h-3.5 w-3.5" />
             <span>{tr("Tambah alamat pertama", "Add first address")}</span>
