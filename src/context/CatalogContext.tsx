@@ -43,7 +43,7 @@ interface CatalogValue {
 }
 
 const Ctx = createContext<CatalogValue | null>(null);
-const CACHE_KEY = "buahhati.catalog.v1";
+const CACHE_KEY = "buahhati.catalog.v2";
 
 interface CacheShape {
   categories: Category[];
